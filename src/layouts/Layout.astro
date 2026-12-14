@@ -1,0 +1,192 @@
+---
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource-variable/bodoni-moda/wght.css';
+import '@fontsource-variable/bodoni-moda/wght-italic.css';
+import '../styles/site.css';
+import Horizon from '../components/Horizon.astro';
+import Wordmark from '../components/Wordmark.astro';
+import Icon from '../components/Icon.astro';
+import { client } from '../data/client';
+interface Props {
+  title: string;
+  description?: string;
+  home?: boolean;
+  image?: string;
+}
+const {
+  title,
+  description = 'An editorial travel atlas of India. Explore destinations, discover sample journeys and shape a personalised trip brief.',
+  home = false,
+  image = '/images/hero-kerala.webp',
+} = Astro.props;
+const links = [
+  ['Explore India', '/explore'],
+  ['Journeys', '/journeys'],
+  ['Experiences', '/experiences'],
+  ['Journal', '/journal'],
+  ['About', '/about'],
+];
+const active = (url: string) => Astro.url.pathname.startsWith(url);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#15372c" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{title} | Bliss Tours</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title + ' | Bliss Tours'} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={image} />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    {client.canonicalOrigin && (
+      <link rel="canonical" href={new URL(Astro.url.pathname, client.canonicalOrigin).href} />
+    )}
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: title,
+        description,
+        inLanguage: 'en',
+      }).replaceAll('<', '\\u003c')}
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class:list={['site-head', { 'over-photo': home }]}>
+      <div class="head-inner">
+        <a class="logo" href="/" aria-label="Bliss Tours home">
+          <Wordmark />
+        </a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          {links.map(([label, url]) => (
+            <a href={url} aria-current={active(url) ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div class="head-actions">
+          <a class="head-plan" href="/plan">
+            Plan my journey <Icon name="diagonal" size={15} />
+          </a>
+          <button
+            class="menu-toggle"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+          >
+            <Icon name="menu" />
+            <Icon name="close" />
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-nav" hidden aria-label="Mobile navigation">
+        {[...links, ['Plan my journey', '/plan']].map(([label, url]) => (
+          <a href={url}>
+            {label}
+            <Icon name="diagonal" />
+          </a>
+        ))}
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <Horizon />
+    <footer>
+      <div class="wrap foot-top">
+        <div>
+          <a class="logo" href="/" aria-label="Bliss Tours home">
+            <Wordmark />
+          </a>
+          <p>India, beautifully discovered.</p>
+        </div>
+        <nav aria-label="Footer navigation">
+          {[...links, ['Plan my journey', '/plan']].map(([label, url]) => (
+            <a href={url}>{label}</a>
+          ))}
+        </nav>
+      </div>
+      <div class="wrap foot-base">
+        <span>{client.brand} · Private client pitch concept</span>
+        <div>
+          <a href="/images/credits.html">Photography credits</a>
+          <a href="/privacy">Draft privacy notice</a>
+        </div>
+      </div>
+    </footer>
+    <script>
+      // Restrict the magnetic response to pointers that support hovering.
+      const fine = matchMedia(
+        '(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)',
+      );
+      document
+        .querySelectorAll<HTMLElement>(
+          '.turn button, .scene-direction button, .head-plan, .actions .button, .folio-actions .button',
+        )
+        .forEach((control) => {
+          control.addEventListener('pointermove', (event) => {
+            if (!fine.matches) return;
+            const box = control.getBoundingClientRect();
+            const x = event.clientX - box.x - box.width / 2;
+            const y = event.clientY - box.y - box.height / 2;
+            const scale = Math.max(0, 1 - Math.hypot(x, y) / Math.max(box.width, 72)) * 0.14;
+            control.style.translate = x * scale + 'px ' + y * scale + 'px';
+          });
+          control.addEventListener('pointerleave', () => {
+            control.style.translate = '';
+          });
+        });
+      const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
+      const nav = document.querySelector<HTMLElement>('#mobile-nav')!;
+      function setMenu(open: boolean) {
+        nav.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+        toggle.closest('header')?.classList.toggle('menu-open', open);
+      }
+      toggle.addEventListener('click', () => setMenu(nav.hidden));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !nav.hidden) {
+          setMenu(false);
+          toggle.focus();
+        }
+      });
+      window.matchMedia('(min-width:801px)').addEventListener('change', () => setMenu(false));
+      if (
+        'IntersectionObserver' in window &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.animate(
+                [
+                  { transform: 'translateY(9px)', opacity: 0.8 },
+                  { transform: 'none', opacity: 1 },
+                ],
+                { duration: 450, easing: 'ease-out' },
+              );
+              observer.unobserve(entry.target);
+            }
+          },
+          { threshold: 0.08 },
+        );
+        document
+          .querySelectorAll('.section-head,.manifesto figure,.field-photo')
+          .forEach((node) => observer.observe(node));
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.qa/
+*.log
+.env*
+
+
+# Local design tools and experiments
+.agents/
+skills-lock.json
+scrollcraft/builds/
+scrollcraft/lab/
+scrollcraft/FINGERPRINTS.md

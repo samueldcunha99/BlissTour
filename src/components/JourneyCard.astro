@@ -1,0 +1,46 @@
+---
+import { photograph } from '../data/photography';
+import Icon from './Icon.astro';
+import type { Journey } from '../data/journeys';
+interface Props {
+  journey: Journey;
+}
+const { journey: j } = Astro.props;
+---
+
+<a class="travel-card" href={'/journeys/' + j.slug} data-theme={j.theme}>
+  <div class="card-photo">
+    <img loading="lazy" {...photograph(j.photo, '(max-width:700px) 100vw, 48vw')} />
+    <span class="duration">
+      {j.days.length} <em>days</em>
+    </span>
+  </div>
+  <p class="card-meta">
+    {j.state}
+    <i></i>
+    {j.theme}
+  </p>
+  <div class="card-end">
+    <h3>{j.title}</h3>
+    <Icon name="diagonal" />
+  </div>
+  <p class="card-summary">{j.route}</p>
+</a>
+<style>
+  .card-photo {
+    aspect-ratio: 1.58;
+    position: relative;
+  }
+  .duration {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    background: var(--paper);
+    padding: 10px 20px 0 0;
+    font: 400 30px var(--serif);
+    color: var(--rust);
+  }
+  h3 {
+    font-size: clamp(35px, 3.5vw, 60px);
+  }
+</style>

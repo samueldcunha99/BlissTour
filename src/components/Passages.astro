@@ -1,0 +1,269 @@
+---
+import { photograph } from '../data/photography';
+import Icon from './Icon.astro';
+const chapters = [
+  {
+    theme: 'Mountains',
+    place: 'Munnar, Kerala',
+    image: 'munnar-tea',
+    title: 'Before the mist lifts',
+    line: 'Watch the light move across the tea gardens. Then follow the road down to the backwaters.',
+    slug: 'kerala-by-water',
+  },
+  {
+    theme: 'Adventure',
+    place: 'Sohra, Meghalaya',
+    image: 'sohra-falls',
+    title: 'Where the plateau ends',
+    line: 'From the edge of the Khasi Hills, trace the path of the water down to the living bridges.',
+    slug: 'meghalaya-on-foot',
+  },
+  {
+    theme: 'Coast',
+    place: 'Fontainhas, Goa',
+    image: 'panaji-lanes',
+    title: 'A turn towards the sea',
+    line: 'Walk through Panaji’s painted quarter, then travel south for a morning on the shore.',
+    slug: 'goa-beyond-the-beach',
+  },
+];
+---
+
+<section class="passages" aria-label="Three journeys through India">
+  <div class="stage">
+    {chapters.map((chapter, i) => (
+      <article data-chapter={i} aria-hidden={i !== 0} class:list={['passage', { current: !i }]}>
+        <img {...photograph(chapter.image)} loading="lazy" />
+        <div class="wrap narrative">
+          <p class="micro">
+            <Icon name="pin" size={16} />
+            {chapter.place}
+          </p>
+          <h2>
+            {chapter.title}
+            <em>.</em>
+          </h2>
+          <p>{chapter.line}</p>
+          <a class="text-link" tabindex={i === 0 ? 0 : -1} href={'/journeys/' + chapter.slug}>
+            See the journey <Icon name="diagonal" size={16} />
+          </a>
+        </div>
+      </article>
+    ))}
+    <div class="wrap chapter-tabs" role="group" aria-label="Go to landscape">
+      {chapters.map((c, i) => (
+        <button type="button" data-jump={i} aria-pressed={i === 0}>
+          <i></i>
+          {c.theme}
+        </button>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  const passages = document.querySelector<HTMLElement>('.passages')!;
+  const stage = passages.querySelector<HTMLElement>('.stage')!;
+  const chapters = [...passages.querySelectorAll<HTMLElement>('[data-chapter]')];
+  const tabs = [...passages.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  let at = 0;
+  let frame = 0;
+  let visible = false;
+  function activate(index: number) {
+    if (index === at) return;
+    at = index;
+    chapters.forEach((chapter, i) => {
+      chapter.classList.toggle('current', i === at);
+      chapter.setAttribute('aria-hidden', String(i !== at));
+      chapter.querySelector('a')!.tabIndex = i === at ? 0 : -1;
+      tabs[i].setAttribute('aria-pressed', String(i === at));
+    });
+  }
+  function sync() {
+    frame = 0;
+    if (!visible || still.matches) return;
+    const range = passages.offsetHeight - stage.offsetHeight;
+    if (range <= 0) return;
+    const t = Math.max(0, Math.min(1, -passages.getBoundingClientRect().top / Math.max(1, range)));
+    activate(Math.min(chapters.length - 1, Math.floor(t * chapters.length)));
+  }
+  const schedule = () => {
+    if (visible && !frame) frame = requestAnimationFrame(sync);
+  };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }).observe(passages);
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  still.addEventListener('change', schedule);
+  tabs.forEach((tab, i) =>
+    tab.addEventListener('click', () => {
+      if (still.matches || passages.offsetHeight <= stage.offsetHeight) {
+        activate(i);
+        return;
+      }
+      const delta = passages.offsetHeight - stage.offsetHeight;
+      const target =
+        scrollY + passages.getBoundingClientRect().top + (delta * (i + 0.5)) / chapters.length;
+      window.scrollTo({ top: target, behavior: 'instant' });
+      activate(i);
+    }),
+  );
+</script>
+<style>
+  .passages {
+    position: relative;
+    height: 230svh;
+    background: #163629;
+    color: #fffaf1;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 460px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .passage,
+  .passage:before,
+  .passage > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .passage {
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: clamp(105px, 16svh, 190px);
+    isolation: isolate;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.48s ease;
+  }
+  .passage.current {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .passage > img {
+    object-fit: cover;
+    z-index: -2;
+    transform: scale(1.075);
+    transition: transform 1.36s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .passage.current > img {
+    transform: scale(1.003);
+  }
+  .passage:before {
+    content: '';
+    background:
+      linear-gradient(0deg, #091c18ec, #13291f44 60%, transparent),
+      linear-gradient(90deg, #0c221c7a, transparent 75%);
+    z-index: -1;
+  }
+  .narrative {
+    transform: translate3d(0, 17px, 0);
+    transition: transform 0.48s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .current .narrative {
+    transform: none;
+  }
+  .narrative .micro {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    color: #ffe3ac;
+  }
+  .narrative h2 {
+    margin: 16px 0;
+    max-width: 15ch;
+    font-size: clamp(65px, 8.1vw, 141px);
+    line-height: 0.94;
+    text-wrap: balance;
+  }
+  .narrative h2 em {
+    color: var(--gold);
+  }
+  .narrative > p:not(.micro) {
+    max-width: 42ch;
+    line-height: 1.6;
+    font-size: clamp(15px, 1.35vw, 20px);
+  }
+  .narrative .text-link {
+    margin-top: 20px;
+  }
+  .chapter-tabs {
+    position: absolute;
+    bottom: 25px;
+    inset-inline: 0;
+    display: flex;
+    gap: 24px;
+  }
+  .chapter-tabs button {
+    border: none;
+    padding: 12px 0;
+    background: transparent;
+    color: #f8f1e3;
+    text-align: left;
+    font-weight: 500;
+    font-size: 14px;
+    flex: 1;
+  }
+  .chapter-tabs i {
+    display: block;
+    background: #fffcde57;
+    height: 2px;
+    margin-bottom: 14px;
+  }
+  .chapter-tabs i:after {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #f0d3a1;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.5s;
+  }
+  .chapter-tabs [aria-pressed='true'] i:after {
+    transform: scaleX(1);
+  }
+  @media (max-width: 550px) {
+    .chapter-tabs button {
+      font-size: 12px;
+    }
+    .chapter-tabs {
+      gap: 13px;
+    }
+    .narrative h2 {
+      font-size: 58px;
+    }
+  }
+  @media (max-height: 520px) {
+    .passages {
+      height: 100svh;
+      min-height: 470px;
+    }
+    .stage {
+      position: relative;
+      min-height: 470px;
+    }
+    .narrative h2 {
+      font-size: 48px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .passages {
+      height: auto;
+    }
+    .stage {
+      position: relative;
+    }
+    .passage > img,
+    .narrative {
+      transform: none;
+    }
+  }
+</style>

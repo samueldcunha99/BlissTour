@@ -1,0 +1,139 @@
+---
+import { stops } from '../data/field';
+import type { Destination } from '../data/destinations';
+interface Props {
+  destination: Destination;
+  target?: string;
+}
+const { destination: d, target = '' } = Astro.props;
+---
+
+<div class="fan" aria-label="Photographs from the guide" role="group">
+  {stops(d).map((item, i) => (
+    <a href={target + '#places'} data-print={i} aria-label={'See ' + item.name} class="print">
+      <img src={item.thumb} alt="" width="380" height="320" fetchpriority="low" />
+      <span>{item.name}</span>
+      <i aria-hidden="true" data-no={i + 1}></i>
+    </a>
+  ))}
+</div>
+<style>
+  .fan {
+    width: clamp(272px, 35vw, 610px);
+    aspect-ratio: 1.76;
+    perspective: 960px;
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    transform: rotate(-4deg);
+  }
+  .print {
+    --turn: 0deg;
+    position: absolute;
+    bottom: 0;
+    left: 27%;
+    width: 46%;
+    aspect-ratio: 0.85;
+    display: grid;
+    grid-template-rows: 1fr 17%;
+    background: #fffbed;
+    padding: 1.8cqw 1.8cqw 0;
+    box-shadow:
+      0 1px #e1d0aa,
+      0 3cqw 7cqw #140e0755,
+      0 0.4cqw 1.4cqw #1e13083d;
+    transform-origin: 50% 90%;
+    transform: rotateZ(var(--turn)) rotateY(var(--yaw, 0deg));
+    transition: transform 0.48s cubic-bezier(0.18, 0.83, 0.29, 1);
+    color: #223727;
+  }
+  .print:first-child {
+    left: 6%;
+    --turn: -17deg;
+    --yaw: 12deg;
+  }
+  .print:last-child {
+    left: 51%;
+    --turn: 17deg;
+    --yaw: -9deg;
+  }
+  .print:nth-child(2) {
+    bottom: 5%;
+    z-index: 1;
+    --turn: 1deg;
+  }
+  .print img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .print span {
+    align-self: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: italic 400 5.1cqw/1.2 var(--serif);
+  }
+  .print:is(:hover, :focus-visible) {
+    z-index: 2;
+    transform: translate3d(0, -17%, 48px) rotateZ(calc(var(--turn) * 0.33)) rotateX(-7deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .print {
+      animation: scatter 0.96s cubic-bezier(0.18, 0.78, 0.24, 1) 0.1s backwards;
+    }
+    @keyframes scatter {
+      from {
+        opacity: 0.1;
+        transform: translateY(14%) rotateY(-35deg) scale(0.84);
+      }
+    }
+  }
+  @media (max-width: 850px) {
+    .fan {
+      width: 230px;
+    }
+  }
+  @media (max-width: 700px) {
+    .fan {
+      width: min(57vw, 310px);
+    }
+  }
+
+  .print i:before {
+    content: 'IND  ·  0' attr(data-no);
+  }
+  .print i {
+    position: absolute;
+    top: 7%;
+    left: 4%;
+    background: #fffbed;
+    color: var(--pine);
+    font: 400 2.2cqw var(--mono);
+    letter-spacing: 0.08em;
+    padding: 1cqw 1.6cqw;
+  }
+  .print:after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    pointer-events: none;
+    background: linear-gradient(102deg, transparent 34%, #fff4 46%, transparent 57%);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .print:hover:after {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .fan:hover .print:first-child:not(:hover) {
+      transform: rotate(-22deg) translateX(-9%);
+    }
+    .fan:hover .print:last-child:not(:hover) {
+      transform: rotate(22deg) translateX(9%);
+    }
+  }
+</style>

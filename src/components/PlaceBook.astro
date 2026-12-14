@@ -1,0 +1,544 @@
+---
+import type { Destination } from '../data/destinations';
+import { stops } from '../data/field';
+import Icon from './Icon.astro';
+interface Props {
+  destination: Destination;
+}
+const { destination: d } = Astro.props;
+const items = stops(d);
+---
+
+<place-book id="places">
+  <div class="photographs">
+    {items.map((p, i) => (
+      <figure class:list={['landscape', { active: !i }]} aria-hidden={i !== 0}>
+        <img
+          src={p.src}
+          srcset={p.thumb}
+          width={p.width}
+          height={p.height}
+          loading="lazy"
+          alt={p.alt}
+        />
+        <figcaption>
+          <span>0{i + 1}</span> {p.name}
+        </figcaption>
+      </figure>
+    ))}
+    <button class="expand" aria-haspopup="dialog" aria-label="View photos in full screen">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 20 20"
+        stroke="currentColor"
+        stroke-width="1.5"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5" />
+      </svg>
+      <span>View photos</span>
+    </button>
+    <template>
+      <dialog class="screen" aria-label={d.name + ' photographs'}>
+        <div class="screen-header">
+          <span>{d.name}</span>
+          <button class="close" autofocus aria-label="Close photographs">
+            <Icon name="close" />
+          </button>
+        </div>
+        <img class="uncut" alt="" />
+        <div class="screen-nav">
+          <button data-delta="-1" aria-label="Previous photo">
+            <Icon name="left" />
+          </button>
+          <div aria-live="polite">
+            <strong></strong>
+            <p></p>
+          </div>
+          <button data-delta="1" aria-label="Next photo">
+            <Icon name="right" />
+          </button>
+        </div>
+      </dialog>
+    </template>
+    <div class="controls">
+      <button type="button" aria-label="Previous place" data-step="-1">
+        <Icon name="left" />
+      </button>
+      <button type="button" aria-label="Next place" data-step="1">
+        <Icon name="right" />
+      </button>
+    </div>
+  </div>
+  <div class="chapters">
+    <p class="eyebrow">Places to see</p>
+    <h2>
+      Three <em>stops.</em>
+    </h2>
+    {items.map((p, i) => (
+      <article class:list={['chapter', { chosen: !i }]}>
+        <h3>
+          <button aria-controls={'stop-text-' + i} aria-expanded={i === 0} data-choose={i}>
+            <span class="ordinal">0{i + 1}</span>
+            {p.name}
+            <svg
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M4 12H20" />
+              <path d="M12 4V20" />
+            </svg>
+          </button>
+        </h3>
+        <div class="description" id={'stop-text-' + i} aria-hidden={i !== 0}>
+          <div>
+            <p>{p.description}</p>
+          </div>
+        </div>
+      </article>
+    ))}
+    <span class="sr-only" data-location role="status"></span>
+  </div>
+</place-book>
+<script>
+  class PlaceBook extends HTMLElement {
+    connectedCallback() {
+      const photos = [...this.querySelectorAll('figure')];
+      const selectors = [...this.querySelectorAll<HTMLButtonElement>('[data-choose]')];
+      const prints = [...document.querySelectorAll<HTMLAnchorElement>('[data-print]')];
+      let selected = 0;
+      // The cover prints already supply a preview. Upgrade the selected frame first.
+      const images = photos.map((el) => el.querySelector('img')!);
+      const upgrade = (index: number) => {
+        const image = images[index];
+        image.fetchPriority = 'high';
+        image.removeAttribute('srcset');
+      };
+      const nearby = new IntersectionObserver(
+        ([entry], observer) => {
+          if (!entry.isIntersecting) return;
+          upgrade(selected);
+          images.forEach((image) => image.removeAttribute('srcset'));
+          observer.disconnect();
+        },
+        { rootMargin: '265px 0px' },
+      );
+      nearby.observe(this);
+      const show = (target: number) => {
+        const next = (target + photos.length) % photos.length;
+        upgrade(next);
+        if (next === selected) return;
+        selected = next;
+        selectors.forEach((btn, i) => {
+          const current = i === selected;
+          const section = btn.closest('article')!;
+          section.classList.toggle('chosen', current);
+          btn.setAttribute('aria-expanded', String(current));
+          section.querySelector('.description')!.setAttribute('aria-hidden', String(!current));
+          photos[i].classList.toggle('active', current);
+          photos[i].setAttribute('aria-hidden', String(!current));
+        });
+        this.querySelector('[data-location]')!.textContent =
+          photos[selected]
+            .querySelector('figcaption')!
+            .textContent?.trim()
+            .replace(/^(\d{2})\s*/, '$1 · ') || '';
+      };
+      selectors.forEach((el, i) => el.addEventListener('click', () => show(i)));
+      prints.forEach((el, i) =>
+        el.addEventListener('click', () => {
+          show(i);
+          selectors[i].focus({ preventScroll: true });
+        }),
+      );
+      this.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) =>
+        btn.addEventListener('click', () => show(selected + Number(btn.dataset.step))),
+      );
+      this.addEventListener('keydown', (e) => {
+        if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+        e.preventDefault();
+        show(selected + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1));
+        selectors[selected].focus({ preventScroll: true });
+      });
+      const panel = this.querySelector<HTMLElement>('.photographs')!;
+      const enlarge = panel.querySelector<HTMLButtonElement>('.expand')!;
+      enlarge.addEventListener('click', () => {
+        const dialog = panel
+          .querySelector('template')!
+          .content.querySelector('dialog')!
+          .cloneNode(true) as HTMLDialogElement;
+        const full = dialog.querySelector('img')!;
+        document.body.append(dialog);
+        const display = (change: number) => {
+          show(selected + change);
+          const photo = images[selected];
+          full.src = photo.src;
+          full.alt = photo.alt;
+          dialog.querySelector('strong')!.textContent =
+            photos[selected]
+              .querySelector('figcaption')!
+              .textContent?.trim()
+              .replace(/^(\d{2})\s*/, '$1 · ') || '';
+          dialog.querySelector('p')!.textContent = photo.alt;
+        };
+        dialog
+          .querySelectorAll<HTMLButtonElement>('[data-delta]')
+          .forEach((button) =>
+            button.addEventListener('click', () => display(Number(button.dataset.delta))),
+          );
+        dialog.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            display(e.key === 'ArrowLeft' ? -1 : 1);
+          }
+        });
+        let start = 0;
+        full.addEventListener('touchstart', (e) => (start = e.touches[0].clientX), {
+          passive: true,
+        });
+        full.addEventListener(
+          'touchend',
+          (e) => {
+            const dx = e.changedTouches[0].clientX - start;
+            if (Math.abs(dx) > 55) display(dx < 0 ? 1 : -1);
+          },
+          { passive: true },
+        );
+        dialog.querySelector('button.close')!.addEventListener('click', () => dialog.close());
+        dialog.addEventListener(
+          'close',
+          () => {
+            dialog.remove();
+            enlarge.focus({ preventScroll: true });
+          },
+          { once: true },
+        );
+        display(0);
+        dialog.showModal();
+      });
+      let x = 0,
+        y = 0;
+      panel.addEventListener(
+        'touchstart',
+        (e) => {
+          x = e.touches[0].clientX;
+          y = e.touches[0].clientY;
+        },
+        { passive: true },
+      );
+      panel.addEventListener(
+        'touchend',
+        (e) => {
+          const dx = e.changedTouches[0].clientX - x;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(e.changedTouches[0].clientY - y))
+            show(selected + (dx < 0 ? 1 : -1));
+        },
+        { passive: true },
+      );
+    }
+  }
+  if (!customElements.get('place-book')) customElements.define('place-book', PlaceBook);
+</script>
+<style>
+  place-book {
+    background: var(--pine);
+    color: var(--ivory);
+    display: grid;
+    grid-template-columns: 1.19fr 1fr;
+    scroll-margin-top: 68px;
+  }
+  .photographs {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    min-height: clamp(500px, 43vw, 750px);
+  }
+  .landscape,
+  .landscape:after,
+  .landscape img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    object-fit: cover;
+  }
+  .landscape:after {
+    content: '';
+    background: linear-gradient(transparent 57%, #091d1cc2);
+  }
+  .landscape {
+    opacity: 0;
+    transition: opacity 0.54s;
+    pointer-events: none;
+  }
+  .landscape.active {
+    opacity: 1;
+  }
+  .landscape img {
+    transform: scale(1.065);
+    transition: transform 1s cubic-bezier(0.16, 0.7, 0.18, 1);
+  }
+  .active img {
+    transform: scale(1);
+  }
+  figcaption {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    bottom: clamp(26px, 4vw, 62px);
+    left: var(--gutter);
+    max-width: calc(98% - var(--gutter) - 120px);
+    z-index: 1;
+    font: italic 400 clamp(32px, 4.2vw, 74px)/1 var(--serif);
+    letter-spacing: -0.025em;
+    transform: translateY(12px);
+    transition: transform 0.54s var(--ease);
+  }
+  .active figcaption {
+    transform: none;
+  }
+  figcaption span {
+    font: 500 12px var(--sans);
+    color: var(--gold);
+    border-top: 1px solid;
+    padding-top: 6px;
+    align-self: flex-start;
+  }
+  .controls {
+    display: flex;
+    position: absolute;
+    right: 5%;
+    bottom: clamp(26px, 4vw, 62px);
+    gap: 9px;
+  }
+  button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .controls button {
+    border-radius: 100%;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #fff9;
+    background: #15282055;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .controls button:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .chapters {
+    align-self: center;
+    padding: clamp(50px, 5.5vw, 100px) var(--gutter);
+    min-width: 0;
+  }
+  .eyebrow,
+  .ordinal,
+  .chosen button,
+  em {
+    color: var(--foil);
+  }
+  h2 {
+    font-size: clamp(54px, 6.1vw, 100px);
+    margin: 14px 0 32px;
+  }
+  .chapter {
+    border-top: 1px solid #fff3;
+  }
+  .chapter:last-of-type {
+    border-bottom: 1px solid #fff3;
+  }
+  .chapter button {
+    padding: 19px 0;
+    display: grid;
+    grid-template-columns: 38px 1fr 26px;
+    align-items: center;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+    font-size: clamp(26px, 2.7vw, 47px);
+    letter-spacing: -0.02em;
+    line-height: 1.04;
+    transition: color 0.25s;
+  }
+  .chapter button:hover {
+    color: var(--foil);
+  }
+  .ordinal {
+    font: 500 11px var(--sans);
+    align-self: center;
+  }
+  .chapter svg {
+    transition: transform 0.4s;
+  }
+  .chosen svg {
+    transform: rotate(180deg);
+  }
+  .chosen path + path {
+    display: none;
+  }
+  .description {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.36s var(--ease),
+      opacity 0.26s;
+  }
+  .description > div {
+    overflow: hidden;
+  }
+  .description p {
+    padding: 0 6% 24px 38px;
+    color: #f1eddf;
+    font-size: clamp(14px, 1.06vw, 17px);
+    line-height: 1.72;
+  }
+  .chosen .description {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  @media (max-width: 850px) {
+    place-book {
+      grid-template-columns: 1fr;
+    }
+    .photographs {
+      min-height: clamp(250px, 62vw, 460px);
+    }
+    .chapters {
+      padding-block: 36px 46px;
+    }
+    .controls button {
+      width: 38px;
+      height: 38px;
+    }
+    h2 {
+      margin: 8px 0 20px;
+      font-size: 50px;
+    }
+    .chapter button {
+      padding: 16px 0;
+    }
+    figcaption {
+      gap: 8px;
+      max-width: calc(100% - 132px);
+      font-size: clamp(27px, 7vw, 42px);
+    }
+  }
+
+  .expand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: absolute;
+    top: 26px;
+    right: 5%;
+    padding: 12px 18px;
+    background: #051f1abc;
+    border: 1px solid #fff8;
+    border-radius: 44px;
+    color: white;
+    font-size: 13px;
+    z-index: 3;
+  }
+  .expand:hover,
+  .screen button:hover {
+    background: var(--ivory);
+    color: var(--ink);
+  }
+  .screen {
+    background: #0d201e;
+    color: var(--ivory);
+    margin: 0;
+    border: 0;
+    max-width: 100vw;
+    max-height: 100dvh;
+    width: 100vw;
+    height: 100dvh;
+    padding: clamp(16px, 2vw, 40px) var(--gutter);
+  }
+  .screen[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 20px;
+  }
+  .screen::backdrop {
+    background: #0d201e;
+  }
+  :global(html:has(dialog.screen[open])) {
+    overflow: hidden;
+  }
+  .uncut {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    min-height: 0;
+    touch-action: pan-y pinch-zoom;
+  }
+  .screen-nav,
+  .screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+  }
+  .screen-header span {
+    font-family: var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 13px;
+    color: var(--gold);
+  }
+  .screen-nav {
+    text-align: center;
+  }
+  .screen-nav strong {
+    font: italic 400 clamp(26px, 3.2vw, 56px)/1.1 var(--serif);
+  }
+  .screen-nav p {
+    font-size: 14px;
+    color: #f4efe4cc;
+    margin-top: 8px;
+  }
+  .screen button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid #fff6;
+  }
+  .chapters h2,
+  .chapters h2 em {
+    font-family: var(--display);
+    font-size: clamp(41px, 4.2vw, 72px);
+    letter-spacing: -0.06em;
+  }
+  @media (max-width: 650px) {
+    .expand {
+      top: 14px;
+      padding: 10px 13px;
+    }
+    .expand span {
+      font-size: 12px;
+    }
+    .screen-nav p {
+      font-size: 12px;
+    }
+  }
+</style>

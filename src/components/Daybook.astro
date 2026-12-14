@@ -1,0 +1,433 @@
+---
+import type { Journey } from '../data/journeys';
+import { field } from '../data/field';
+import { photograph } from '../data/photography';
+interface Props {
+  journey: Journey;
+}
+const { journey: j } = Astro.props;
+const photos: Record<string, (number | string)[]> = {
+  kerala: [0, 'detail-109', 1, 'munnar-tea', 2, 'hero-kerala'],
+  rajasthan: ['rajasthan', 0, 'detail-110', 'detail-112', 1, 'udaipur-lake', 1],
+  'himachal-pradesh': [0, 'shimla-ridge', 'detail-113', 1, 'detail-113', 1],
+  meghalaya: [0, 1, 2, 'detail-125', 0],
+  goa: [1, 0, 'detail-118', 'goa'],
+  maharashtra: [0, 'detail-121', 'detail-119', 'ellora-pillars', 1, 'detail-122'],
+};
+const days = j.days.map((day, i) => {
+  const key = photos[j.destination][i];
+  const id = typeof key === 'number' ? j.destination + '-' + key : key;
+  const art = field[id];
+  const image = art
+    ? {
+        src: '/images/field/' + art.file + '.webp',
+        alt: art.alt,
+        width: art.width,
+        height: art.height,
+      }
+    : photograph(id, '(max-width:760px) 100vw, 50vw');
+  return { ...day, image, num: String(i + 1).padStart(2, '0') };
+});
+---
+
+<div class="daybook" id="itinerary" data-journey={j.slug}>
+  <aside>
+    <div class="focus-photo">
+      {days.map((day, i) => (
+        <figure class:list={[{ on: i === 0 }]} aria-hidden={i !== 0}>
+          <img {...day.image} loading="lazy" />
+          <figcaption>
+            <span class="micro">Day {day.num}</span>
+            {day.image.alt}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+    <nav aria-label="Jump to a day">
+      {days.map((day, i) => (
+        <a
+          aria-label={'Day ' + day.num + ' · ' + day.title}
+          href={'#day-' + day.num}
+          aria-current={i === 0 ? 'step' : undefined}
+        >
+          {day.num}
+        </a>
+      ))}
+    </nav>
+  </aside>
+  <div class="timeline">
+    <p class="eyebrow">Your itinerary</p>
+    <h2>
+      Day <em>by day.</em>
+    </h2>
+    <p class="instruction">Mark the days you’d like to include in your trip brief.</p>
+    {days.map((day, i) => (
+      <article class:list={['day', { active: i === 0 }]} id={'day-' + day.num}>
+        <p class="micro">Day {day.num}</p>
+        <h3>{day.title}</h3>
+        <picture>
+          <img {...day.image} loading="lazy" />
+        </picture>
+        <p>{day.body}</p>
+        <button
+          type="button"
+          class="mark"
+          aria-pressed="false"
+          aria-label={'Add to brief · ' + day.title}
+        >
+          <svg
+            width="17"
+            height="20"
+            viewBox="0 0 20 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M3 2H17V21L10 16 3 21Z" />
+          </svg>
+          <span>Add to brief</span>
+        </button>
+      </article>
+    ))}
+    <div class="summary" hidden>
+      <a href={'/plan?destination=' + j.destination + '&journey=' + j.slug} class="button dark">
+        Plan with my picks
+      </a>
+      <span role="status"></span>
+    </div>
+  </div>
+</div>
+<script>
+  const picks = [...document.querySelectorAll<HTMLButtonElement>('.day .mark')];
+  const summary = document.querySelector<HTMLElement>('.daybook .summary')!;
+  const plans = [...document.querySelectorAll<HTMLAnchorElement>('a[href*="&journey="]')];
+  picks.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const save = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(save));
+      const title = btn.parentElement!.querySelector('h3')!.textContent;
+      const action = save ? 'Added to brief' : 'Add to brief';
+      btn.setAttribute('aria-label', action + ' · ' + title);
+      btn.querySelector('span')!.textContent = action;
+      const ids = picks.flatMap((item, i) =>
+        item.getAttribute('aria-pressed') === 'true' ? [i + 1] : [],
+      );
+      summary.hidden = !ids.length;
+      summary.querySelector('span')!.textContent =
+        ids.length + (ids.length === 1 ? ' day selected' : ' days selected');
+      plans.forEach((link) => {
+        const url = new URL(link.href);
+        if (ids.length) url.searchParams.set('days', ids.join(','));
+        else url.searchParams.delete('days');
+        link.href = url.href;
+      });
+    }),
+  );
+  const rows = [...document.querySelectorAll<HTMLElement>('.daybook .day')];
+  const shots = document.querySelectorAll('.daybook figure');
+  const jumps = document.querySelectorAll('.daybook nav a');
+  let current = 0;
+  const wide = matchMedia('(min-width:761px)');
+  function track() {
+    if (!wide.matches) return;
+    let index = 0;
+    rows.forEach((row, i) => {
+      if (row.getBoundingClientRect().top <= innerHeight * 0.48) index = i;
+    });
+    if (current === index) return;
+    current = index;
+    rows.forEach((row, i) => {
+      row.classList.toggle('active', i === index);
+      shots[i].classList.toggle('on', i === index);
+      shots[i].setAttribute('aria-hidden', String(i !== index));
+      if (i === index) jumps[i].setAttribute('aria-current', 'step');
+      else jumps[i].removeAttribute('aria-current');
+    });
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      track();
+      window.addEventListener('scroll', track, { passive: true });
+    } else window.removeEventListener('scroll', track);
+  });
+  observer.observe(document.querySelector('.daybook')!);
+  window.addEventListener('resize', track);
+</script>
+<style>
+  .daybook {
+    display: grid;
+    grid-template-columns: 49% 1fr;
+    align-items: start;
+    gap: 8vw;
+    margin: var(--space) 0;
+  }
+  aside {
+    position: sticky;
+    top: 8vh;
+    padding: clamp(10px, 1vw, 18px);
+    background: var(--ivory);
+    box-shadow:
+      0 14px 35px -16px #40321d55,
+      0 1px 3px #48340d30;
+    transform: rotate(-1.5deg);
+  }
+  .focus-photo {
+    position: relative;
+    overflow: hidden;
+    background: var(--ink);
+    height: clamp(245px, min(40vw, 65svh), 740px);
+  }
+  figure {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  figure.on {
+    opacity: 1;
+  }
+  figcaption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 100px 6% 5%;
+    display: grid;
+    color: #fffaf0;
+    background: linear-gradient(transparent, #071e1bc9);
+    font: italic clamp(23px, 2.2vw, 36px)/1.14 var(--serif);
+  }
+  figcaption span {
+    color: #f9d699;
+    margin-bottom: 8px;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  figure img {
+    transform: scale(1.04);
+    transition: transform 0.9s var(--ease);
+  }
+  figure.on img {
+    transform: none;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    margin-top: 12px;
+  }
+  nav a {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font: italic 23px var(--serif);
+    color: var(--rust);
+  }
+  nav a:not([aria-current]):hover {
+    background: #eee4d0;
+  }
+  nav [aria-current] {
+    background: var(--forest);
+    color: var(--ivory);
+  }
+  h2 {
+    margin-bottom: 32px;
+  }
+  h2 em {
+    color: var(--rust);
+  }
+  .day {
+    position: relative;
+    scroll-margin-top: 27svh;
+    padding: clamp(24px, 3vw, 52px) 0 clamp(30px, 4vw, 68px) 34px;
+    border-left: 1px solid #b7a786;
+  }
+  .day:before {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    left: -6px;
+    margin-top: 2px;
+    border: 1px solid #976d46;
+    background: var(--paper);
+    border-radius: 50%;
+    transition: box-shadow 0.25s;
+  }
+  .day.active:before {
+    background: var(--rust);
+    box-shadow: 0 0 0 6px #efdfc4;
+  }
+  .micro {
+    color: var(--rust);
+  }
+  h3 {
+    margin: 9px 0 16px;
+    font-size: clamp(36px, 3.5vw, 56px);
+  }
+  .day p:last-child {
+    max-width: 46ch;
+    color: var(--muted);
+    font-size: clamp(16px, 1.23vw, 19px);
+  }
+  picture {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .daybook {
+      display: block;
+    }
+    aside {
+      display: none;
+    }
+    .day {
+      padding: 19px 0 20px 20px;
+      scroll-margin-top: 12px;
+    }
+    picture {
+      display: block;
+      height: clamp(200px, 52vw, 350px);
+      margin: 16px 0;
+    }
+  }
+
+  .instruction {
+    font-size: 15px;
+    margin-top: -14px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    max-width: 39ch;
+  }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: none;
+    color: #784022;
+    border: 0;
+    min-height: 44px;
+    padding: 5px 4px 5px 0;
+    font: 600 13px var(--sans);
+    margin-top: 12px;
+  }
+  .mark svg {
+    transition: transform 0.24s var(--ease);
+  }
+  .mark:hover svg {
+    transform: translateY(-3px);
+  }
+  .mark[aria-pressed='true'] {
+    color: var(--forest);
+  }
+  .mark[aria-pressed='true'] svg {
+    fill: var(--forest);
+  }
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    margin-top: 28px;
+    font: 400 13px var(--mono);
+  }
+  .day p:not(.micro) {
+    line-height: 1.75;
+    font-size: clamp(16px, 1.25vw, 19px);
+    color: #41534a;
+    max-width: 45ch;
+  }
+  .timeline h2,
+  .timeline h2 em {
+    font: 400 clamp(41px, 4.4vw, 80px)/1.1 var(--display);
+    letter-spacing: -0.06em;
+  }
+  .timeline h2 em {
+    font-style: italic;
+  }
+  @media (min-width: 761px) {
+    .daybook {
+      grid-template-columns: 50% 1fr;
+      gap: 6vw;
+      margin-block: 65px 0;
+    }
+    aside {
+      transform: none;
+      top: 0;
+      margin-left: calc((100vw - min(100vw - var(--gutter) * 2, 1560px)) / -2);
+      padding: 0;
+      box-shadow: none;
+      background: var(--ink);
+      height: 100svh;
+      overflow: hidden;
+    }
+    .focus-photo {
+      height: 100%;
+      width: 100%;
+    }
+    figcaption {
+      padding: 25% 10% 124px;
+      background: linear-gradient(transparent, #041a17d9);
+      font-size: clamp(31px, 3vw, 56px);
+      line-height: 1.05;
+    }
+    nav {
+      position: absolute;
+      bottom: 4%;
+      inset-inline: 10%;
+      border-top: 1px solid #fff5;
+      padding-top: 17px;
+      justify-content: flex-start;
+      gap: min(1.2vw, 25px);
+    }
+    nav a {
+      color: var(--ivory);
+      font-size: 25px;
+    }
+    nav [aria-current],
+    nav a:not([aria-current]):hover {
+      background: var(--gold);
+      color: var(--ink);
+    }
+    .timeline {
+      padding-block: 5vw 14svh;
+    }
+    .day {
+      padding: clamp(39px, 6vh, 80px) 0 clamp(39px, 6vh, 80px) clamp(27px, 3vw, 65px);
+    }
+    .day.active h3 {
+      color: var(--rust);
+    }
+    h3 {
+      transition: color 0.4s;
+      font-size: clamp(38px, 3.8vw, 70px);
+    }
+    .day:before {
+      transition:
+        box-shadow 0.35s,
+        background 0.35s;
+    }
+    .day.active:before {
+      box-shadow:
+        0 0 0 5px #f8efda,
+        0 0 0 6px #bf8859;
+    }
+    figure {
+      transition: opacity 0.58s var(--ease);
+    }
+    figure img {
+      transform: scale(1.11) translateX(3%);
+    }
+    figure.on img {
+      transform: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .day:not(.active):before {
+      background: var(--rust);
+    }
+  }
+</style>

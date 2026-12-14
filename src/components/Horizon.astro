@@ -1,0 +1,365 @@
+---
+const tower = 'M-17 0V-53H-20V-57H-16Q-16 -68 0 -75Q16 -68 16 -57H20V-53H17V0Z';
+---
+
+<div class="horizon" id="horizon">
+  <svg aria-hidden="true" viewBox="0 0 1600 256" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="dusk" x2="0" y2="1">
+        <stop stop-color="#eeb771" />
+        <stop offset="1" stop-color="#ffebad" />
+      </linearGradient>
+      <path
+        id="pine-tree"
+        d="M0 0V-7L-20 -4L-9 -17L-16 -14L-7 -30L-12 -28L-5 -43L-8 -42L0 -64L8 -42L5 -43L12 -28L7 -30L16 -14L9 -17L20 -4L2 -7V0Z"
+      />
+      <radialGradient id="sun-haze">
+        <stop stop-color="#ffc56e" stop-opacity=".56" />
+        <stop offset="1" stop-color="#ffdb87" stop-opacity="0" />
+      </radialGradient>
+      <path
+        id="evening-cloud"
+        d="M0 0Q7 -7 30 -6Q46 -24 70 -13Q105 -44 134 -12Q157 -16 166 -6Q202 -6 211 0Z"
+      />
+      <g id="carriage">
+        <path d="M0 0H59V-3H56V-19H3V-3H0Z" />
+        <path d="M1 -18Q1 -21 6 -21H53Q58 -21 58 -18Z" />
+        <path d="M4 -6H55" stroke="#e9b867" />
+        {Array.from({ length: 7 }, (_, i) => (
+          <rect x={7 + i * 6.7} y="-16" width="4.5" height="6.5" rx="1" fill="#ffd38b" />
+        ))}
+        {[10, 17, 42, 49].map((x) => (
+          <circle cx={x} r="3.2" />
+        ))}
+      </g>
+      <g id="viaduct">
+        <path d="M0 0H40V42H37V23A17 17 0 0 0 3 23V42H0Z" />
+      </g>
+      <clipPath id="valley-view">
+        <rect x="609" y="0" width="741" height="210" />
+      </clipPath>
+    </defs>
+    <g transform="translate(0 46)">
+      <circle cx="940" cy="145" r="190" fill="url(#sun-haze)" />
+      <g fill="#efc288" opacity=".35">
+        <use href="#evening-cloud" x="126" y="32" class="cloud" />
+        <use href="#evening-cloud" x="571" y="64" class="cloud" />
+        <use href="#evening-cloud" x="1120" y="19" class="cloud" />
+      </g>
+      <g class="sun">
+        <g transform="translate(940 139)">
+          <g class="rays">
+            {Array.from({ length: 72 }, (_, i) => (
+              <path
+                d={i % 3 ? 'M69 0H92' : 'M69 0H113'}
+                stroke="#e9b867"
+                transform={'rotate(' + (180 + i * 5) + ')'}
+              />
+            ))}
+          </g>
+          <circle r="59" fill="url(#dusk)" />
+        </g>
+      </g>
+      <path
+        fill="#a9b3a1"
+        d="M0 159L186 119L304 148L419 107L545 135L692 76L865 140L980 112L1048 135L1197 66L1295 108L1420 88L1600 143V210H0Z"
+      />
+      <path
+        fill="#70917c"
+        d="M0 138L202 112L480 151L555 130L612 136L730 108L826 135L919 151L1071 117L1120 124L1230 83L1360 129L1500 105L1600 107V210H0Z"
+      />
+      <path
+        fill="#426957"
+        d="M0 116L190 88L352 146L523 162L712 131L941 178L1100 156L1350 93L1406 99L1523 64L1600 48V210H0Z"
+      />
+      <g fill="#295043">
+        {Array.from({ length: 14 }, (_, i) => (
+          <use href="#viaduct" x={600 + i * 40} y="158" />
+        ))}
+        <path d="M600 158H1160" stroke="#193b34" stroke-width="3" />
+      </g>
+      <g clip-path="url(#valley-view)">
+        <g transform="translate(0 154)" fill="#173d33">
+          <g class="express" transform="translate(685 0)">
+            {[0, 59, 118].map((x) => (
+              <use href="#carriage" x={x} />
+            ))}
+            <path d="M177 0V-4H181V-22H179V-25H201V-22H199V-16H204V-20H210V-16H215V-24L212 -29H224L221 -24V-16H226V-5L232 0Z" />
+            <path d="M185 -20H195V-12H185Z M226 -13H229V-8H226Z" fill="#ffde95" />
+            <path d="M181 -6H226" stroke="#f0bc6d" stroke-width="1.5" />
+            {[188, 200, 212, 222].map((x) => (
+              <circle cx={x} cy="-1" r={x > 212 ? 3.5 : 5} stroke="#365b4a" />
+            ))}
+            <g transform="translate(218 -30)" fill="#fff9e6" class="steam">
+              {Array.from({ length: 6 }, (_, i) => (
+                <circle
+                  class="puff"
+                  transform={'translate(' + -13 * i + ' ' + -5 * i + ')'}
+                  r="7"
+                  opacity={(6 - i) / 10}
+                />
+              ))}
+            </g>
+          </g>
+        </g>
+      </g>
+      <path fill="#295043" d="M1050 180Q1120 149 1165 116T1350 85V210H1050Z" />
+      <g fill="#295043" transform="translate(474 168)">
+        <path d="M-200 11V-26H-105V-42H-39V-55H39V-41H95V-28H164V30H-200Z" />
+        {[-135, -82, -37, 0, 37, 82, 135].map((x, i) => (
+          <g
+            transform={
+              'translate(' + x + ' 0) scale(' + [0.79, 1, 0.98, 1.55, 0.98, 1, 0.79][i] + ')'
+            }
+          >
+            <path d={tower} />
+            <path d="M0 -85V-74" stroke="#295043" stroke-width="2" />
+            <path class="window" fill="#f5d490" d="M-4 -30V-39Q0 -46 4 -39V-30Z" />
+          </g>
+        ))}
+      </g>
+      <g stroke="#335248" fill="none" stroke-width="1.4" stroke-linecap="round">
+        {[1, 0.68].map((scale, i) => (
+          <g class="flock" transform={i ? 'translate(35 24)' : 'translate(746 58)'}>
+            <g transform={'scale(' + scale + ')'}>
+              {[
+                [0, 0, 1],
+                [36, -21, 0.82],
+                [55, 9, 0.66],
+              ].map(([x, y, size]) => (
+                <g transform={'translate(' + x + ' ' + y + ') scale(' + size + ')'}>
+                  <path
+                    class="wings"
+                    vector-effect="non-scaling-stroke"
+                    d="M-13 -6Q-4 -7 0 0Q4 -9 14 -11"
+                  />
+                </g>
+              ))}
+            </g>
+          </g>
+        ))}
+      </g>
+      <g fill="#173b30">
+        {Array.from({ length: 29 }, (_, i) => (
+          <g
+            transform={
+              'translate(' +
+              (1080 + i * 19) +
+              ' ' +
+              (181 - i * 3.5 + Math.cos(i / 3) * 15) +
+              ') scale(' +
+              (0.52 + ((i * 7) % 13) * 0.069) +
+              ')'
+            }
+          >
+            <use class="pine" href="#pine-tree" />
+          </g>
+        ))}
+        <path d="M0 65Q157 82 329 143T680 169Q736 158 855 185T1147 149T1420 89L1600 45V211H0Z" />
+      </g>
+    </g>
+  </svg>
+  <button hidden type="button" aria-label="Pause landscape animation">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="17" fill="#173b30" stroke="currentColor" stroke-opacity=".56" />
+      <path class="pause" fill="currentColor" d="M13 12h3.2v12H13zm7 0h3.2v12H20z" />
+      <path class="play" fill="currentColor" d="M14 11l11 7-11 7Z" />
+    </svg>
+  </button>
+</div>
+<style>
+  .horizon {
+    position: relative;
+    height: max(150px, 16vw);
+    background: var(--paper);
+    margin-bottom: -1px;
+  }
+  .horizon > svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  button {
+    position: absolute;
+    right: max(var(--gutter), (100% - 1560px) / 2);
+    bottom: -10px;
+    width: 44px;
+    height: 44px;
+    padding: 5px;
+    background: transparent;
+    color: var(--paper);
+    border: none;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+  button:hover,
+  button:focus-visible {
+    color: #ffd38b;
+  }
+  button:focus-visible {
+    outline: 2px solid currentColor;
+  }
+  button:not(.paused) .play,
+  button.paused .pause {
+    display: none;
+  }
+  @media (max-width: 600px) {
+    .horizon {
+      height: clamp(94px, 29vw, 150px);
+    }
+    button {
+      bottom: -22px;
+    }
+  }
+</style>
+
+<script>
+  const horizon = document.querySelector<HTMLElement>('#horizon')!;
+  const control = horizon.querySelector('button')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const preference = 'bliss-horizon';
+  let setting: string | null = null;
+  try {
+    setting = sessionStorage.getItem(preference);
+  } catch {
+    /* optional */
+  }
+  let visible = false;
+  const animations: Animation[] = [];
+
+  function loop(
+    selector: string,
+    frames: Keyframe[],
+    seconds: number,
+    phase = 0,
+    oscillate = false,
+  ) {
+    horizon.querySelectorAll(selector).forEach((element, i, nodes) => {
+      const duration = seconds * 1000;
+      const animation = element.animate(frames, {
+        duration,
+        iterations: Infinity,
+        direction: oscillate ? 'alternate' : 'normal',
+        easing: oscillate ? 'ease-in-out' : 'linear',
+        delay: -duration * (phase + i / nodes.length),
+      });
+      animation.pause();
+      animation.currentTime = 0;
+      animations.push(animation);
+    });
+  }
+
+  function compose() {
+    loop(
+      '.sun',
+      [{ transform: 'translateY(13px)' }, { transform: 'translateY(-22px)' }],
+      14,
+      0.5,
+      true,
+    );
+    loop('.rays', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 86);
+    loop(
+      '.cloud',
+      [{ transform: 'translateX(-105px)' }, { transform: 'translateX(100px)' }],
+      25,
+      0.18,
+      true,
+    );
+    loop('.window', [{ opacity: 0.54 }, { opacity: 1 }], 3, 0.45, true);
+    loop('.pine', [{ transform: 'skewX(2deg)' }, { transform: 'skewX(-3deg)' }], 2.9, 0.15, true);
+
+    // The engine and its steam cross the valley at the same speed in opposite directions.
+    // This lets each puff hang above the track while the train moves on.
+    const crossing = 15;
+    const start = 0.415;
+    loop(
+      '.express',
+      [{ transform: 'translateX(270px)' }, { transform: 'translateX(1270px)' }],
+      crossing,
+      start,
+    );
+    loop(
+      '.steam',
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.12 },
+        { opacity: 1, offset: 0.18 },
+        { opacity: 1, offset: 0.59 },
+        { opacity: 0, offset: 0.68 },
+        { opacity: 0, offset: 1 },
+      ],
+      crossing,
+      start,
+    );
+    loop(
+      '.puff',
+      [
+        { transform: 'translate(0px,0px) scale(.42)', opacity: 0.95 },
+        { transform: 'translate(-32px,-19px) scale(1.04)', opacity: 0.68, offset: 0.4 },
+        { transform: 'translate(-80px,-33px) scale(1.75)', opacity: 0 },
+      ],
+      1.2,
+    );
+
+    loop(
+      '.flock',
+      [
+        { transform: 'translate(-100px,45px)' },
+        { transform: 'translate(350px,9px)' },
+        { transform: 'translate(800px,54px)' },
+        { transform: 'translate(1250px,-2px)' },
+        { transform: 'translate(1700px,42px)' },
+      ],
+      26,
+      0.47,
+    );
+    loop(
+      '.wings',
+      [
+        { transform: 'scaleY(1)' },
+        { transform: 'scaleY(-.48)', offset: 0.16 },
+        { transform: 'scaleY(1)', offset: 0.33 },
+        { transform: 'scaleY(-.37)', offset: 0.48 },
+        { transform: 'scaleY(.9)', offset: 0.64 },
+        { transform: 'scaleY(1)' },
+      ],
+      2.15,
+    );
+  }
+
+  const enabled = () => (setting === null ? !reduced.matches : setting === 'play');
+  function syncMotion() {
+    const playing = enabled();
+    const run = playing && visible && !document.hidden;
+    if (run && !animations.length) compose();
+    animations.forEach((animation) => (run ? animation.play() : animation.pause()));
+    control.classList.toggle('paused', !playing);
+    control.title = playing ? 'Pause landscape animation' : 'Play landscape animation';
+    control.setAttribute('aria-label', control.title);
+  }
+  control.addEventListener('click', () => {
+    setting = enabled() ? 'pause' : 'play';
+    try {
+      sessionStorage.setItem(preference, setting);
+    } catch {
+      /* keep local setting */
+    }
+    syncMotion();
+  });
+  reduced.addEventListener('change', () => {
+    setting = null;
+    try {
+      sessionStorage.removeItem(preference);
+    } catch {
+      /* optional */
+    }
+    syncMotion();
+  });
+  document.addEventListener('visibilitychange', syncMotion);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncMotion();
+  }).observe(horizon);
+  syncMotion();
+  control.hidden = false;
+</script>

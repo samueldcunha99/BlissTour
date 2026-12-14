@@ -1,0 +1,620 @@
+---
+const plates = [
+  {
+    slug: 'rajasthan',
+    object: 'jaipur-palace',
+    width: 930,
+    height: 576,
+    name: 'Jaipur’s Hawa Mahal',
+  },
+  {
+    slug: 'kerala',
+    object: 'kerala-palms',
+    width: 614,
+    height: 526,
+    name: 'Alappuzha’s backwaters',
+  },
+  { slug: 'ladakh', object: 'ladakh-ridge', width: 930, height: 213, name: 'Pangong Lake' },
+];
+---
+
+<div class="perspective-stage" aria-hidden="true">
+  <div class="camera">
+    <div class="airmail">
+      <svg viewBox="0 0 1000 658" fill="none" aria-hidden="true">
+        <path
+          d="M215 382 C56 348 44 179 126 183 C194 187 177 272 130 244 C64 205 156 96 280 81"
+          stroke="#fff0c4"
+          stroke-width="2.1"
+          stroke-linecap="round"
+          stroke-dasharray="4 8"
+        />
+      </svg>
+      <div class="glider">
+        <div class="folded-plane">
+          <i></i>
+          <i></i>
+          <i></i>
+          <i></i>
+        </div>
+      </div>
+    </div>
+    <div class="volume">
+      <div class="cast"></div>
+      <div class="binding"></div>
+      <div class="signature"></div>
+      <div class="spine"></div>
+      <div class="bookmark"></div>
+      {plates.map((p, i) => (
+        <div data-pop={p.slug} class:list={['spread', { opened: i === 0 }]}>
+          <div class="illustration">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset={'/objects/small/' + p.slug + '-paper.webp'}
+              />
+              <img
+                src={'/objects/' + p.slug + '-paper.webp'}
+                alt=""
+                width="1200"
+                height="735"
+                fetchpriority={i === 0 ? 'high' : 'low'}
+              />
+            </picture>
+          </div>
+          <div class="gold-disc"></div>
+          <div class="range far"></div>
+          <div class="range near"></div>
+          <div class="cutout-shadow"></div>
+          <div class="popout">
+            <picture>
+              <source media="(max-width: 700px)" srcset={'/objects/small/' + p.object + '.webp'} />
+              <img
+                width={p.width}
+                height={p.height}
+                alt=""
+                src={'/objects/' + p.object + '.webp'}
+                fetchpriority={i === 0 ? 'high' : 'low'}
+              />
+            </picture>
+          </div>
+          {p.slug === 'kerala' && (
+            <div class="boat">
+              <picture>
+                <source media="(max-width: 700px)" srcset="/objects/small/kerala-boat.webp" />
+                <img
+                  alt=""
+                  src="/objects/kerala-boat.webp"
+                  width="476"
+                  height="206"
+                  fetchpriority="low"
+                />
+              </picture>
+            </div>
+          )}
+          {p.slug === 'ladakh' && <div class="lake"></div>}
+          <div class="fold"></div>
+          <div class="pin"></div>
+        </div>
+      ))}
+      <div class="leaf"></div>
+    </div>
+  </div>
+</div>
+<script>
+  const stage = document.querySelector<HTMLElement>('.perspective-stage')!;
+  const camera = stage.querySelector<HTMLElement>('.camera')!;
+  const leaf = stage.querySelector<HTMLElement>('.leaf')!;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(hover: hover) and (pointer: fine)');
+  let pageTurn: Animation | undefined;
+  const glider = stage.querySelector<HTMLElement>('.glider')!;
+  const track = stage.querySelector<SVGPathElement>('.airmail path')!;
+  const journey = track.getTotalLength();
+  let lastAngle = 0;
+  const course = Array.from({ length: 49 }, (_, i) => {
+    const t = i / 48;
+    const distance = t * journey;
+    const p = track.getPointAtLength(distance);
+    const q = track.getPointAtLength(Math.min(distance + 1, journey));
+    const angle = i === 48 ? -8 : (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
+    // Keep successive headings continuous as the glider banks around the loop.
+    const heading = angle + 360 * Math.round((lastAngle - angle) / 360);
+    lastAngle = heading;
+    const roll = Math.sin(t * Math.PI * 3) * 32 - 12;
+    return {
+      transform:
+        'translate3d(' +
+        p.x / 10 +
+        'cqw,' +
+        p.y / 10 +
+        'cqw,' +
+        (2 + t * 7) +
+        'cqw) rotateZ(' +
+        heading +
+        'deg) rotateX(' +
+        roll +
+        'deg) scale(' +
+        (0.32 + 0.68 * t) +
+        ')',
+      opacity: Math.min(1, t * 7),
+    };
+  });
+  let flight: Animation | undefined;
+  function fly() {
+    flight?.cancel();
+    if (motion.matches) return;
+    flight = glider.animate(course, {
+      duration: 1280,
+      delay: 120,
+      fill: 'backwards',
+      easing: 'cubic-bezier(.24,.51,.25,1)',
+    });
+  }
+  fly();
+  if (!motion.matches) {
+    stage
+      .querySelectorAll<HTMLElement>('.opened .gold-disc, .opened .range, .opened .popout')
+      .forEach((el, i) => {
+        const upright = 'rotateX(-84deg)';
+        el.animate(
+          [
+            { transform: 'rotateX(-12deg)', opacity: 0.25 },
+            { transform: upright, opacity: 1 },
+          ],
+          {
+            duration: 720,
+            delay: 60 + i * 53,
+            easing: 'cubic-bezier(.23,1,.32,1)',
+            fill: 'backwards',
+          },
+        );
+      });
+  }
+  window.addEventListener('bliss:scene', (e) => {
+    const { slug } = (e as CustomEvent<{ slug: string }>).detail;
+    stage
+      .querySelectorAll<HTMLElement>('[data-pop]')
+      .forEach((el) => el.classList.toggle('opened', el.dataset.pop === slug));
+    pageTurn?.cancel();
+    fly();
+    if (!motion.matches)
+      pageTurn = leaf.animate(
+        [
+          { transform: 'rotateY(0deg)', opacity: 0 },
+          { transform: 'rotateY(-6deg)', opacity: 0.94, offset: 0.13 },
+          { transform: 'rotateY(-155deg)', opacity: 0.95, offset: 0.84 },
+          { transform: 'rotateY(-179deg)', opacity: 0 },
+        ],
+        { duration: 620, easing: 'cubic-bezier(.32,.72,0,1)' },
+      );
+  });
+  let frame = 0;
+  let yaw = 0,
+    pitch = 0;
+  function draw() {
+    frame = 0;
+    if (motion.matches) {
+      camera.style.transform = 'none';
+      return;
+    }
+    const depth = Math.min(scrollY / innerHeight, 1);
+    camera.style.transform =
+      'translate3d(0,' +
+      depth * 8 +
+      '%,0) rotateY(' +
+      yaw +
+      'deg) rotateX(' +
+      (pitch + depth * 7) +
+      'deg)';
+  }
+  function requestDraw() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  stage.addEventListener('pointermove', (e) => {
+    if (!desktop.matches || motion.matches) return;
+    const rect = stage.getBoundingClientRect();
+    yaw = ((e.clientX - rect.left) / rect.width - 0.5) * 15;
+    pitch = (0.5 - (e.clientY - rect.top) / rect.height) * 9;
+    requestDraw();
+  });
+  stage.addEventListener('pointerleave', () => {
+    yaw = pitch = 0;
+    requestDraw();
+  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (scrollY < innerHeight * 1.25) requestDraw();
+    },
+    { passive: true },
+  );
+  motion.addEventListener('change', requestDraw);
+</script>
+<style>
+  .perspective-stage {
+    position: relative;
+    aspect-ratio: 1.52;
+    width: 100%;
+    perspective: 1100px;
+    perspective-origin: 50% 35%;
+    container-type: inline-size;
+  }
+  .camera,
+  .volume,
+  .spread {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .camera {
+    transition: transform 0.36s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .volume {
+    inset: auto 11% 2% 11%;
+    aspect-ratio: 1.64;
+    transform: rotateX(56deg) rotateZ(-10deg);
+    transform-origin: 50% 55%;
+  }
+  .cast,
+  .binding,
+  .signature,
+  .illustration,
+  .spread,
+  .fold,
+  .spine,
+  .leaf,
+  .bookmark,
+  .gold-disc,
+  .range,
+  .popout,
+  .boat,
+  .cutout-shadow,
+  .pin,
+  .lake {
+    position: absolute;
+  }
+  .cast {
+    inset: 5% -4% -6%;
+    transform: translateZ(-3cqw);
+    background: #030e0ade;
+    filter: blur(2.6cqw);
+    border-radius: 18%;
+  }
+  .binding {
+    inset: -1.6% -1.2%;
+    background: #214c3a;
+    border: 1px solid #9c8044;
+    border-radius: 1cqw;
+    transform: translateZ(-1.8cqw);
+    box-shadow:
+      0 0.45cqw 0 #14281d,
+      0 0.68cqw 0 #78644a,
+      0 1cqw 0 #152c24,
+      0 2.2cqw 2cqw #0b1a1485;
+  }
+  .signature {
+    inset: 0;
+    border-radius: 0.6cqw;
+    transform: translateZ(-0.2cqw);
+    background: #e0c190;
+    box-shadow:
+      0 0.24cqw 0 #a48b59,
+      0 0.5cqw 0 #eedab1,
+      0 0.71cqw 0 #bdb089,
+      0 0.96cqw 0 #f5dbad,
+      0 1.22cqw 0 #bba078,
+      0 1.39cqw 0 #eed3a6,
+      0 1.68cqw 0 #ad895c,
+      0 1.82cqw 0 #e7c699,
+      0 2cqw 0 #93704f;
+  }
+  .spine {
+    inset: 0 46% -2%;
+    background: #60462d;
+    border-radius: 0 0 50% 50%;
+    transform: translateZ(-1.86cqw);
+  }
+  .bookmark {
+    width: 3%;
+    height: 24%;
+    right: 22%;
+    bottom: -20%;
+    background: linear-gradient(90deg, #91361c, #d26236 45%, #9c3819);
+    transform: translateZ(-0.8cqw);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+  .spread {
+    visibility: hidden;
+    transition: visibility 0s linear 0.3s;
+    --stone: #cb8055;
+    --haze: #ab8052;
+  }
+  .spread.opened {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .illustration,
+  .fold {
+    inset: 0;
+    border-radius: 0.45cqw;
+    overflow: hidden;
+  }
+  .illustration img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .fold {
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      #73533119 0%,
+      #fff7df52 14%,
+      transparent 30%,
+      #6e472b1f 43%,
+      #422b1470 49.8%,
+      #624321a3 50%,
+      #4a35182b 52%,
+      #fffce257 64%,
+      transparent 90%,
+      #8e663a29
+    );
+    transform: translateZ(0.08cqw);
+  }
+  .leaf {
+    --turn-paper: url('/objects/rajasthan-paper.webp');
+    inset: 0 0 0 50%;
+    background:
+      linear-gradient(90deg, #886e4f66, transparent 10%, #fff8da88),
+      var(--turn-paper) right/200% 100%;
+    transform-origin: 0 50%;
+    opacity: 0;
+    backface-visibility: visible;
+    border: 1px solid #ac9060;
+  }
+  .gold-disc,
+  .range,
+  .popout,
+  .boat {
+    transform-origin: 50% 100%;
+    transform: rotateX(0);
+    opacity: 0;
+    transition:
+      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.16s;
+  }
+  .opened :is(.gold-disc, .range, .popout, .boat) {
+    transform: rotateX(-84deg);
+    opacity: 1;
+    transition:
+      transform 0.68s cubic-bezier(0.23, 1, 0.32, 1) 0.14s,
+      opacity 0.2s 0.14s;
+  }
+  .gold-disc {
+    width: 28%;
+    aspect-ratio: 1;
+    left: 61%;
+    bottom: 77%;
+    background: radial-gradient(circle at 28% 22%, #fff0a6, #eac066 48%, #c98431);
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 0.3cqw #f1d182,
+      inset 0 0 0 0.45cqw #b7893b;
+  }
+  .range {
+    left: 8%;
+    width: 84%;
+    bottom: 66%;
+    height: 30%;
+    background: linear-gradient(135deg, #c79e73, var(--haze));
+    clip-path: polygon(
+      0 100%,
+      0 83%,
+      7% 69%,
+      13% 48%,
+      19% 59%,
+      28% 24%,
+      34% 33%,
+      41% 10%,
+      53% 53%,
+      60% 49%,
+      70% 32%,
+      77% 47%,
+      84% 24%,
+      90% 45%,
+      100% 73%,
+      100% 100%
+    );
+  }
+  .range.near {
+    left: 5%;
+    width: 90%;
+    bottom: 56%;
+    height: 27%;
+    background: linear-gradient(45deg, #a36041, var(--stone));
+    clip-path: polygon(
+      0 100%,
+      0 81%,
+      8% 48%,
+      18% 59%,
+      26% 41%,
+      34% 49%,
+      45% 27%,
+      56% 68%,
+      67% 55%,
+      74% 65%,
+      83% 46%,
+      90% 59%,
+      96% 62%,
+      100% 80%,
+      100% 100%
+    );
+  }
+  .popout {
+    width: 66%;
+    left: 16%;
+    bottom: 35%;
+    line-height: 0;
+  }
+  .popout img,
+  .boat img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .cutout-shadow {
+    bottom: 26%;
+    left: 13%;
+    width: 71%;
+    height: 26%;
+    background: radial-gradient(ellipse, #55331ad1, transparent 70%);
+    transform: translateZ(0.15cqw);
+  }
+  [data-pop='rajasthan'] .gold-disc {
+    left: 62%;
+    bottom: 87%;
+    width: 32%;
+  }
+  [data-pop='rajasthan'] .range {
+    height: 36%;
+  }
+  [data-pop='kerala'] {
+    --stone: #637849;
+    --haze: #29594b;
+  }
+  [data-pop='kerala'] .popout {
+    width: 48%;
+    bottom: 38%;
+    left: 9%;
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 78% 74%, 60% 82%, 47% 100%, 0 100%);
+  }
+  [data-pop='kerala'] .gold-disc {
+    left: 55%;
+  }
+  .boat {
+    width: 47%;
+    left: 39%;
+    bottom: 26%;
+    line-height: 0;
+  }
+  [data-pop='ladakh'] {
+    --stone: #505961;
+    --haze: #b4ae88;
+  }
+  [data-pop='ladakh'] .range {
+    height: 48%;
+  }
+  [data-pop='ladakh'] .popout {
+    bottom: 45%;
+    width: 83%;
+    left: 8%;
+  }
+  .lake {
+    bottom: 24%;
+    width: 79%;
+    left: 10%;
+    height: 24%;
+    background: linear-gradient(180deg, #1d585e, #69aaa6);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      89% 41%,
+      78% 51%,
+      71% 89%,
+      61% 83%,
+      51% 100%,
+      34% 84%,
+      25% 55%,
+      11% 42%
+    );
+  }
+  .pin {
+    width: 1.5cqw;
+    height: 1.5cqw;
+    background: radial-gradient(circle at 35% 20%, #f5c286, #c55825 49%, #713820 80%);
+    border-radius: 50%;
+    right: 22%;
+    bottom: 24%;
+    transform: translateZ(0.8cqw);
+    box-shadow: 0.32cqw 0.65cqw 0.18cqw #49311a88;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .volume {
+      animation: book-arrive 850ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+    .opened .popout {
+      transition-delay: 0.21s;
+    }
+    .opened .boat {
+      transition-delay: 0.25s;
+    }
+  }
+  @keyframes book-arrive {
+    from {
+      transform: translateY(6%) rotateX(68deg) rotateZ(-16deg) scale(0.94);
+    }
+    to {
+      transform: rotateX(56deg) rotateZ(-10deg);
+    }
+  }
+  @media (max-width: 600px) {
+    .perspective-stage {
+      perspective: 680px;
+    }
+  }
+  @media (max-width: 700px) {
+    .leaf {
+      --turn-paper: url('/objects/small/rajasthan-paper.webp');
+    }
+  }
+  .airmail {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform-style: preserve-3d;
+  }
+  .airmail svg {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    opacity: 0.72;
+  }
+  .glider {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-style: preserve-3d;
+    transform: translate3d(28cqw, 8.1cqw, 9cqw) rotateZ(-8deg) rotateX(-12deg);
+  }
+  .folded-plane {
+    width: 10.6cqw;
+    height: 7.8cqw;
+    position: absolute;
+    transform: translate(-50%, -50%) rotateX(59deg) rotateY(8deg) rotateZ(-15deg);
+    transform-style: preserve-3d;
+  }
+  .folded-plane i {
+    display: block;
+    position: absolute;
+    inset: 0;
+    transform-origin: 100% 50%;
+    clip-path: polygon(0 0, 100% 50%, 18% 50%);
+    background: linear-gradient(30deg, #a56a2c, #f0cd86 64%);
+    transform: rotateX(15deg);
+  }
+  .folded-plane i:nth-child(2) {
+    transform: rotateX(-15deg) scaleY(-1);
+    background: linear-gradient(145deg, #ffefbc, #fffbe8);
+  }
+  .folded-plane i:nth-child(3) {
+    clip-path: polygon(18% 50%, 100% 50%, 17% 83%);
+    transform: rotateX(-84deg);
+    background: #b58240;
+  }
+  .folded-plane i:nth-child(4) {
+    clip-path: polygon(18% 50%, 100% 50%, 17% 83%);
+    transform: rotateX(-96deg);
+    background: #e2ba77;
+  }
+</style>

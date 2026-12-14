@@ -1,0 +1,164 @@
+---
+import { photograph } from '../data/photography';
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import Crumbs from '../components/Crumbs.astro';
+import { interests } from '../data/interests';
+import { destinations } from '../data/destinations';
+const scenes = [
+  'sikkim',
+  'lakshadweep',
+  'assam',
+  'delhi',
+  'panaji-lanes',
+  'munnar-tea',
+  'uttarakhand',
+];
+const featured = ['himachal-pradesh', 'kerala', 'rajasthan', 'meghalaya', 'goa', 'maharashtra'];
+const cards = [...destinations].sort(
+  (a, b) =>
+    (featured.includes(a.slug) ? featured.indexOf(a.slug) : 9) -
+    (featured.includes(b.slug) ? featured.indexOf(b.slug) : 9),
+);
+---
+
+<Layout home title="Experiences · Discover India by interest">
+  <header class="collection-hero">
+    <img {...photograph('andaman-and-nicobar-islands')} fetchpriority="high" />
+    <div class="wrap">
+      <p class="eyebrow">Experiences</p>
+      <h1>
+        Find your <em>bliss.</em>
+      </h1>
+      <p class="lede">
+        Start with the thing you love. A landscape to walk through, a tradition to understand, a
+        coast to linger on.
+      </p>
+    </div>
+  </header>
+  <Crumbs current="Experiences" />
+  <section class="wrap collection">
+    <div class="chip-row" role="group" aria-label="Choose an interest">
+      <button
+        class="chip"
+        data-interest=""
+        data-shot="andaman-and-nicobar-islands"
+        data-sources={photograph('andaman-and-nicobar-islands').srcset}
+        aria-pressed="true"
+      >
+        All interests
+      </button>
+      {interests.map((i, index) => (
+        <button
+          class="chip"
+          data-line={i.line}
+          data-shot={scenes[index]}
+          data-sources={photograph(scenes[index]).srcset}
+          data-interest={i.name.toLowerCase()}
+          aria-pressed="false"
+        >
+          <Icon name={i.icon} size={16} />
+          {i.name}
+        </button>
+      ))}
+    </div>
+    <p class="results micro" role="status">
+      36 destinations
+    </p>
+    <div class="card-grid">
+      {cards.map((d) => (
+        <a
+          class="travel-card"
+          href={'/destinations/' + d.slug}
+          data-interests={d.interests.join(',').toLowerCase()}
+        >
+          <div class="card-photo">
+            <img
+              {...photograph(d.slug, '(max-width:650px) 100vw, (max-width:960px) 50vw, 33vw')}
+              loading="lazy"
+            />
+          </div>
+          <p class="card-meta">
+            {d.region} India <i></i> {d.interests.slice(0, 2).join(' · ')}
+          </p>
+          <div class="card-end">
+            <h3>{d.name}</h3>
+            <Icon name="diagonal" />
+          </div>
+          <p class="card-summary">{d.teaser}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</Layout>
+<style>
+  .chip-row {
+    margin: 26px 0 34px;
+  }
+  .card-photo {
+    aspect-ratio: 1.29;
+  }
+  .card-end h3 {
+    text-wrap: balance;
+  }
+  .collection-hero .lede {
+    min-height: 3.2em;
+  }
+  @media (max-width: 650px) {
+    .card-photo {
+      aspect-ratio: 1.52;
+    }
+    .collection-hero .lede {
+      min-height: 4.8em;
+    }
+    .chip {
+      padding: 8px 12px;
+    }
+  }
+  .results {
+    color: var(--muted);
+    margin: -10px 0 24px;
+  }
+</style>
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-interest]')];
+  const cover = document.querySelector<HTMLImageElement>('.collection-hero>img')!;
+  const lead = document.querySelector('.collection-hero .lede')!;
+  const original = lead.textContent;
+  cover.alt = '';
+  function apply(value: string) {
+    const filter = buttons.some((b) => b.dataset.interest === value) ? value : '';
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.interest === filter)));
+    const choice = buttons.find((b) => b.dataset.interest === filter)!;
+    const key = choice.dataset.shot;
+    if (key && !cover.src.includes('/' + key + '-')) {
+      cover.srcset = choice.dataset.sources!;
+      cover.src = '/images/plates/' + key + '-1920.webp';
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        cover.animate([{ transform: 'scale(1.045)' }, { transform: 'scale(1)' }], {
+          duration: 500,
+          easing: 'ease-out',
+        });
+    }
+    lead.textContent = choice.dataset.line || original;
+    let count = 0;
+    document.querySelectorAll<HTMLElement>('[data-interests]').forEach((card) => {
+      card.hidden = !!filter && !card.dataset.interests?.split(',').includes(filter);
+      if (!card.hidden) count++;
+    });
+    document.querySelector('.results')!.textContent = count + ' destinations';
+  }
+  const read = () => apply(new URLSearchParams(location.search).get('interest') || '');
+  read();
+  window.addEventListener('popstate', read);
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const u = new URL(location.href);
+      const val = b.dataset.interest || '';
+      if (val) u.searchParams.set('interest', val);
+      else u.searchParams.delete('interest');
+      history.pushState(null, '', u);
+      apply(val);
+    }),
+  );
+</script>

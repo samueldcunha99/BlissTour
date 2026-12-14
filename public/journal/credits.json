@@ -1,0 +1,62 @@
+[
+  {
+    "file": "/journal/bagru-block.webp",
+    "title": "Hand-carved teak wood printing block used in Bagru Rajasthan.jpg",
+    "creator": "Blockprint",
+    "source": "https://commons.wikimedia.org/wiki/File:Hand-carved_teak_wood_printing_block_used_in_Bagru_Rajasthan.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "alt": "A carved printing block held above a tray of yellow colour.",
+    "width": 960,
+    "height": 1280,
+    "changes": "Resized and converted to WebP."
+  },
+  {
+    "file": "/journal/kuttanad-paddy.webp",
+    "title": "Kerala Backwaters Kuttanad Paddy fields.JPG",
+    "creator": "P.K.Niyogi",
+    "source": "https://commons.wikimedia.org/wiki/File:Kerala_Backwaters_Kuttanad_Paddy_fields.JPG",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "alt": "An embankment separates a water channel and paddy fields in Kuttanad.",
+    "width": 1280,
+    "height": 960,
+    "changes": "Resized and converted to WebP."
+  },
+  {
+    "file": "/journal/sao-tome.webp",
+    "title": "St. Thomas Chapel near Fontainhas, Panaji.jpg",
+    "creator": "iMahesh",
+    "source": "https://commons.wikimedia.org/wiki/File:St._Thomas_Chapel_near_Fontainhas,_Panaji.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "alt": "The white façade of St Thomas Chapel beside a lane in Panaji.",
+    "width": 1280,
+    "height": 853,
+    "changes": "Resized and converted to WebP."
+  },
+  {
+    "file": "/journal/patan-stereo-left.webp",
+    "title": "GJ25K-39-N-Patan Rani-ki-Vav Kalki Mahishasuramardini 3D.jpg",
+    "creator": "VasuVR",
+    "source": "https://commons.wikimedia.org/wiki/File:GJ25K-39-N-Patan_Rani-ki-Vav_Kalki_Mahishasuramardini_3D.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "alt": "Carved figures in neighbouring niches of Rani ki Vav.",
+    "width": 960,
+    "height": 720,
+    "changes": "Separated stereo frames, resized and converted to WebP."
+  },
+  {
+    "file": "/journal/patan-stereo-right.webp",
+    "title": "GJ25K-39-N-Patan Rani-ki-Vav Kalki Mahishasuramardini 3D.jpg",
+    "creator": "VasuVR",
+    "source": "https://commons.wikimedia.org/wiki/File:GJ25K-39-N-Patan_Rani-ki-Vav_Kalki_Mahishasuramardini_3D.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "alt": "Carved figures in neighbouring niches of Rani ki Vav.",
+    "width": 960,
+    "height": 720,
+    "changes": "Separated stereo frames, resized and converted to WebP."
+  }
+]

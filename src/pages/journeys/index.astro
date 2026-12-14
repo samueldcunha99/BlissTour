@@ -1,0 +1,79 @@
+---
+import { photograph } from '../../data/photography';
+import Layout from '../../layouts/Layout.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import JourneyCard from '../../components/JourneyCard.astro';
+import { journeys } from '../../data/journeys';
+---
+
+<Layout home title="Signature journeys">
+  <header class="collection-hero">
+    <img {...photograph('ladakh')} fetchpriority="high" />
+    <div class="wrap">
+      <p class="eyebrow">The itinerary collection</p>
+      <h1>
+        Signature <em>journeys.</em>
+      </h1>
+      <p class="lede">
+        Six ways to follow a thread through India. Each sample route leaves room for a detour, a
+        conversation and a change of pace.
+      </p>
+    </div>
+  </header>
+  <Crumbs current="Journeys" />
+  <section class="wrap collection" aria-label="Journey collection">
+    <div class="chip-row" aria-label="Filter journeys by theme">
+      {['All journeys', ...new Set(journeys.map((j) => j.theme))].map((theme, i) => (
+        <button class="chip" data-filter={theme} aria-pressed={!i}>
+          {theme}
+        </button>
+      ))}
+    </div>
+    <div class="editions">
+      {journeys.map((j) => (
+        <JourneyCard journey={j} />
+      ))}
+    </div>
+    <p class="sr-only" id="count" role="status"></p>
+  </section>
+</Layout>
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const cards = document.querySelectorAll<HTMLElement>('[data-theme]');
+  filters.forEach((button) =>
+    button.addEventListener('click', () => {
+      let count = 0;
+      for (const item of filters) item.setAttribute('aria-pressed', String(item === button));
+      for (const card of cards) {
+        card.hidden =
+          button.dataset.filter !== 'All journeys' && card.dataset.theme !== button.dataset.filter;
+        if (!card.hidden) count++;
+      }
+      document.querySelector('#count')!.textContent = count + ' journeys shown';
+    }),
+  );
+</script>
+<style>
+  .editions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4.5vw;
+  }
+  .chip-row {
+    margin-block: 28px 42px;
+  }
+  @media (min-width: 751px) {
+    .editions :global(.travel-card:nth-child(2n of :not([hidden]))) {
+      translate: 0 5vw;
+    }
+    .editions {
+      padding-bottom: 5vw;
+    }
+  }
+  @media (max-width: 750px) {
+    .editions {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+  }
+</style>

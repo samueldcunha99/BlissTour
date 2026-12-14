@@ -1,0 +1,170 @@
+---
+import { photograph } from '../../data/photography';
+import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { articles } from '../../data/journal';
+const [lead, ...rest] = articles;
+---
+
+<Layout
+  home
+  title="The travel journal"
+  description="Six essays on India’s landscapes, architecture and craft, from the living roots of Nongriat to the printing tables of Bagru."
+  image={'/images/' + lead.photo + '.webp'}
+>
+  <a class="journal-lead" href={'/journal/' + lead.slug}>
+    <img class="drift" {...photograph(lead.photo)} fetchpriority="high" />
+    <div class="wrap">
+      <h1>
+        The travel <em>journal.</em>
+      </h1>
+      <p class="micro">
+        {lead.where} · {lead.category}
+      </p>
+      <h2>{lead.title}</h2>
+      <p>{lead.deck}</p>
+      <span class="text-link">
+        Read the story <Icon name="arrow" size={17} />
+      </span>
+    </div>
+  </a>
+  <Crumbs current="Journal" />
+  <section class="wrap section readings" aria-label="More stories">
+    {rest.map((a) => (
+      <a class="story-link reading" href={'/journal/' + a.slug}>
+        <div class="story-photo">
+          <img
+            loading="lazy"
+            {...(a.photo === 'manifesto'
+              ? {
+                  src: '/images/manifesto.webp',
+                  alt: 'Block printing in Bagru',
+                  width: 1280,
+                  height: 840,
+                }
+              : photograph(a.photo, '(max-width:700px) 100vw, 46vw'))}
+          />
+        </div>
+        <p class="card-meta">
+          {a.category}
+          <i></i>
+          {a.where}
+        </p>
+        <div class="card-end">
+          <h2>{a.title}</h2>
+          <Icon name="diagonal" size={22} />
+        </div>
+        <p>{a.deck}</p>
+      </a>
+    ))}
+  </section>
+</Layout>
+<style>
+  .journal-lead {
+    display: flex;
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(460px, 85svh, 820px);
+    align-items: flex-end;
+    overflow: hidden;
+    color: var(--paper);
+    padding: 136px 0 5vw;
+    background: var(--forest);
+  }
+  .journal-lead:after,
+  .journal-lead > img {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  .journal-lead:after {
+    z-index: -1;
+    background:
+      linear-gradient(0deg, #04140fea, transparent 68%, #061b15b0),
+      linear-gradient(90deg, #10241c77, transparent);
+  }
+  h1 {
+    font-family: var(--display);
+    letter-spacing: -0.064em;
+    font-size: clamp(52px, 8.3vw, 149px);
+    padding-bottom: clamp(35px, 14svh, 188px);
+    margin-bottom: 32px;
+    border-bottom: 1px solid #fff6;
+  }
+  h1 em {
+    font-family: inherit;
+    color: #ffdc9f;
+  }
+  .journal-lead h2 {
+    font-size: clamp(44px, 5vw, 80px);
+    margin: 16px 0;
+  }
+  .journal-lead h2 + p,
+  .reading > p:last-child {
+    max-width: 46ch;
+  }
+  .journal-lead .text-link {
+    margin-top: 20px;
+  }
+  .readings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px 6vw;
+    align-items: start;
+  }
+  .reading:nth-child(2) {
+    margin-top: 14%;
+  }
+  .reading:nth-child(3) {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 12px 6vw;
+    align-items: center;
+  }
+  .reading:nth-child(3) .story-photo {
+    grid-row: 1/4;
+  }
+  .reading:nth-child(3) .card-meta {
+    align-self: end;
+  }
+  .reading:nth-child(3) > p:last-child {
+    align-self: start;
+  }
+  .reading .story-photo {
+    width: 100%;
+    aspect-ratio: 1.56;
+    overflow: hidden;
+  }
+  .reading .card-end h2 {
+    font-size: clamp(40px, 4.1vw, 69px);
+  }
+  .reading > p:last-child {
+    margin-top: 12px;
+    color: var(--muted);
+  }
+  @media (max-width: 700px) {
+    .journal-lead {
+      padding-bottom: 36px;
+    }
+    .readings {
+      display: block;
+    }
+    .reading,
+    .reading:nth-child(3) {
+      display: block;
+      margin: 0 0 44px;
+    }
+    .reading .card-meta {
+      font-size: 9px;
+    }
+    .reading:nth-child(2) {
+      margin-top: 0;
+    }
+  }
+</style>

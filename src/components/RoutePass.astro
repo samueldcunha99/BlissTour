@@ -1,0 +1,268 @@
+---
+import Icon from './Icon.astro';
+import type { Destination } from '../data/destinations';
+import { journeys } from '../data/journeys';
+import { landscape } from '../data/field';
+interface Props {
+  destination: Destination;
+  planner?: boolean;
+}
+const { destination: d, planner = false } = Astro.props;
+const j = journeys.find((x) => x.destination === d.slug);
+const route = j ? j.route.split(' · ') : d.places.map((p) => p.name);
+const link =
+  j && !planner
+    ? '/journeys/' + j.slug
+    : '/plan?destination=' + d.slug + (j ? '&journey=' + j.slug : '');
+---
+
+<div class={'pass-shell ' + landscape(d.slug)}>
+  <div class="pass">
+    <div class="stub">
+      <svg
+        viewBox="0 0 190 190"
+        width="160"
+        height="160"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+      >
+        {Array.from({ length: 28 }, (_, i) => (
+          <ellipse
+            cx="95"
+            cy="95"
+            rx="86"
+            ry="51"
+            transform={'rotate(' + (i * 180) / 28 + ' 95 95)'}
+            stroke-width=".65"
+          />
+        ))}
+      </svg>
+      <Icon name="compass" size={38} />
+      <div>
+        <b>{j ? j.days.length : d.duration.split(' ')[0]}</b>
+        <small>days</small>
+      </div>
+    </div>
+    <div class="pass-body">
+      <p class="micro">Bliss Tours &nbsp; / &nbsp; {j ? 'Sample itinerary' : 'Suggested stops'}</p>
+      <h2>{j ? j.title : d.name}</h2>
+      <div class="stops">
+        {route.map((name, i) => (
+          <span>
+            <small>{String(i + 1).padStart(2, '0')}</small>
+            {name}
+          </span>
+        ))}
+      </div>
+      <p>
+        {j
+          ? j.teaser
+          : 'Allow ' +
+            d.duration +
+            ' for a first visit. The order depends on where you arrive and how you travel.'}
+      </p>
+      <a class="text-link" href={link}>
+        {j && !planner ? 'Read the itinerary' : 'Plan my journey'}
+        <Icon name="arrow" size={17} />
+      </a>
+    </div>
+    <div class="edge" aria-hidden="true">
+      <div></div>
+      <span>India &nbsp; · &nbsp; {d.region}</span>
+    </div>
+  </div>
+</div>
+<style>
+  .pass-shell {
+    perspective: 1000px;
+    width: 100%;
+  }
+  .pass {
+    --ink-base: var(--pine, #204137);
+    position: relative;
+    display: grid;
+    grid-template-columns: 20% minmax(0, 1fr) 8%;
+    color: #23382d;
+    box-shadow:
+      0 19px 34px -18px #37220b70,
+      0 2px 0 #c3ab86;
+    background: var(--ticket, #f6e5c1);
+    transition: transform 0.5s var(--ease);
+    transform: rotate(-1.2deg);
+    border-radius: 6px;
+  }
+  .pass:hover,
+  .pass:focus-within {
+    transform: rotate(0deg) translateZ(8px);
+  }
+  .pass-body {
+    padding: clamp(28px, 4vw, 67px);
+  }
+  .pass-body p:not(.micro) {
+    font-size: clamp(14px, 1.12vw, 18px);
+    max-width: 55ch;
+    color: #394234;
+  }
+  .micro {
+    color: #874125;
+  }
+  h2 {
+    margin: 12px 0 18px;
+    font-size: clamp(38px, 5vw, 82px);
+    overflow-wrap: anywhere;
+  }
+  .stops {
+    display: flex;
+    gap: 14px 26px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+    padding: 18px 0;
+    border-block: 1px solid #4a543c42;
+  }
+  .stops span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .stops small {
+    font: italic 20px var(--serif);
+    color: #8c4829;
+  }
+  .text-link {
+    margin-top: 24px;
+  }
+  .stub {
+    display: flex;
+    color: var(--ticket, #f6e5c1);
+    background: color-mix(in srgb, var(--ink-base), #050e09 29%);
+    container-type: inline-size;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 6px 0 0 6px;
+  }
+  .stub:after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid #ffe4a266;
+    pointer-events: none;
+  }
+  .stub > svg {
+    position: absolute;
+    opacity: 0.7;
+    top: 12%;
+    width: 84%;
+    height: auto;
+  }
+
+  .stub :global(svg:nth-child(2)) {
+    position: absolute;
+    top: calc(12% + 34cqw);
+    width: 16%;
+    height: auto;
+  }
+  .stub > div {
+    position: absolute;
+    bottom: 11%;
+    display: grid;
+    text-align: center;
+  }
+  .stub b {
+    font: 400 clamp(45px, 5vw, 94px)/1.05 var(--serif);
+  }
+  .stub small,
+  .edge span {
+    font: 600 10px var(--sans);
+    text-transform: uppercase;
+    letter-spacing: 0.17em;
+  }
+  .edge {
+    border-left: 2px dashed #66472b55;
+    display: grid;
+    justify-items: center;
+    grid-template-rows: 1fr auto;
+    padding: 24px 0;
+    gap: 16px;
+  }
+  .edge div {
+    background: repeating-linear-gradient(
+      #253f33 0 2px,
+      transparent 2px 4px,
+      #253f33 4px 5px,
+      transparent 5px 7px,
+      #253f33 7px 11px,
+      transparent 11px 15px
+    );
+    width: 45%;
+  }
+  .edge span {
+    writing-mode: vertical-rl;
+  }
+  @media (max-width: 760px) {
+    .pass {
+      grid-template-columns: 1fr;
+      transform: none;
+    }
+    .stub {
+      height: 84px;
+      border-radius: 6px 6px 0 0;
+      flex-direction: row;
+      justify-content: space-between;
+      padding-inline: 24px;
+    }
+    .stub > svg {
+      left: 15px;
+      top: -12px;
+      width: 110px;
+    }
+    .stub :global(svg:nth-child(2)) {
+      width: 25px;
+      top: 30px;
+      left: 58px;
+    }
+    .stub > div {
+      position: static;
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .edge {
+      border: 0;
+      border-top: 2px dashed #66472b55;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 22px;
+    }
+    .edge div {
+      height: 24px;
+      background: repeating-linear-gradient(
+        90deg,
+        #253f33 0 2px,
+        transparent 2px 4px,
+        #253f33 4px 5px,
+        transparent 5px 7px,
+        #253f33 7px 11px,
+        transparent 11px 15px
+      );
+    }
+    .edge span {
+      writing-mode: horizontal-tb;
+    }
+    .pass-body {
+      padding: 24px;
+    }
+    .stops {
+      gap: 8px 16px;
+    }
+  }
+</style>

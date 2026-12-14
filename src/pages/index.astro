@@ -1,0 +1,513 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Postcard from '../components/Postcard.astro';
+import BrassLens from '../components/BrassLens.astro';
+import Hero from '../components/Hero.astro';
+import Passages from '../components/Passages.astro';
+import Atlas from '../components/Atlas.astro';
+import Icon from '../components/Icon.astro';
+import JourneyShelf from '../components/JourneyShelf.astro';
+import Season from '../components/Season.astro';
+import { photograph } from '../data/photography';
+import { interests } from '../data/interests';
+import { destinations } from '../data/destinations';
+const themes = [
+  'sikkim',
+  'lakshadweep',
+  'assam',
+  'delhi',
+  'panaji-lanes',
+  'munnar-tea',
+  'uttarakhand',
+];
+const stories = [
+  {
+    state: 'meghalaya',
+    slug: 'bridges-that-grow',
+    name: 'Meghalaya',
+    title: 'Bridges that grow.',
+    copy: 'In the Khasi Hills, generations of hands have guided living roots across rushing water. Explore the landscapes around Sohra.',
+  },
+  {
+    state: 'gujarat',
+    slug: 'a-descent-into-patan',
+    name: 'Gujarat',
+    title: 'A descent into Patan.',
+    copy: 'At Rani ki Vav, a staircase leads down through tiers of carved stone. Pause on the landings to see how a well became a work of sculpture.',
+  },
+];
+---
+
+<Layout
+  home
+  title="India, beautifully discovered"
+  description="Discover India through a cinematic travel atlas, thoughtful sample itineraries and field notes from all 36 states and union territories."
+>
+  <Hero />
+  <section id="introduction" class="wrap section manifesto">
+    <div class="chapter-copy">
+      <p class="eyebrow">The Bliss philosophy</p>
+      <h2>
+        A country best
+        <br />
+        <em>discovered slowly.</em>
+      </h2>
+      <p>
+        India reveals itself in the details. A block printer lining up the next motif. The sound of
+        an oar before the day begins. A turn in the road that opens onto an entirely different
+        landscape.
+      </p>
+      <a class="text-link" href="/about">
+        Our approach <Icon name="diagonal" size={16} />
+      </a>
+    </div>
+    <figure>
+      <img
+        src="/images/manifesto.webp"
+        width="880"
+        height="600"
+        loading="lazy"
+        alt="An artisan printing a repeating pattern by hand on fabric in Bagru, Rajasthan"
+      />
+      <figcaption>
+        <span>Field notes</span>Block printing · Bagru, Rajasthan
+      </figcaption>
+      <Postcard destination={destinations.find((d) => d.slug === 'rajasthan')!} />
+    </figure>
+  </section>
+  <section class="atlas-section section" id="atlas">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">The interactive atlas</p>
+          <h2>
+            A map of <em>possibilities.</em>
+          </h2>
+        </div>
+        <p class="lede">
+          Twenty-eight states, eight union territories. Choose a place to discover its landscapes,
+          flavours and stories.
+        </p>
+      </div>
+      <Atlas />
+    </div>
+  </section>
+  <section class="home-journeys">
+    <div class="wrap section-head">
+      <div>
+        <p class="eyebrow">Sample itineraries</p>
+        <h2>
+          Signature <em>journeys.</em>
+        </h2>
+      </div>
+      <a class="text-link" href="/journeys">
+        View all journeys <Icon name="diagonal" size={16} />
+      </a>
+    </div>
+    <JourneyShelf />
+  </section>
+  <Passages />
+  <section class="experience-band" data-viewfinder>
+    <div class="interest-art" aria-hidden="true">
+      {themes.map((photo, i) => (
+        <img
+          {...photograph(photo, '(max-width:700px) 100vw, 52vw')}
+          loading="lazy"
+          data-scene-art
+          class:list={[{ show: !i }]}
+        />
+      ))}
+    </div>
+    <div class="wrap">
+      <div class="interest-copy">
+        <p class="eyebrow">Explore by interest</p>
+        <h2>
+          Find your <em>bliss.</em>
+        </h2>
+        <div class="interest-links">
+          {interests.map((item) => (
+            <a data-bearing href={'/experiences?interest=' + item.name.toLowerCase()}>
+              <Icon name={item.icon} size={22} />
+              {item.name}
+            </a>
+          ))}
+        </div>
+      </div>
+      <div class="theme-lens">
+        <BrassLens
+          panes={interests.map((item, i) => ({
+            label: item.name,
+            caption: 'Explore',
+            image: '/images/plates/' + themes[i] + '-960.webp',
+            href: '/experiences?interest=' + item.name.toLowerCase(),
+          }))}
+        />
+      </div>
+    </div>
+  </section>
+  <section class="wrap section">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Hidden India</p>
+        <h2>
+          From the <em>field notes.</em>
+        </h2>
+      </div>
+      <a href="/journal" class="text-link">
+        Read the journal <Icon name="diagonal" size={16} />
+      </a>
+    </div>
+    <div class="stories">
+      {stories.map((s) => (
+        <a class="story-link" href={'/journal/' + s.slug}>
+          <div class="story-photo">
+            <img {...photograph(s.state, '(max-width:650px) 100vw, 50vw')} loading="lazy" />
+          </div>
+          <p class="card-meta">
+            {s.name} <i></i> Field notes
+          </p>
+          <div class="card-end">
+            <h3>{s.title}</h3>
+            <Icon name="diagonal" />
+          </div>
+          <p class="card-summary">{s.copy}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+  <Season />
+  <section class="wrap section plan-home">
+    <div>
+      <p class="eyebrow">Personalised travel</p>
+      <h2>
+        Where will your
+        <br />
+        <em>curiosity lead?</em>
+      </h2>
+    </div>
+    <form action="/plan">
+      <label for="home-destination">Start with a destination</label>
+      <select id="home-destination" name="destination">
+        <option value="">I'm still exploring</option>
+        {[...destinations]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((d) => (
+            <option value={d.slug}>{d.name}</option>
+          ))}
+      </select>
+      <button class="button dark" type="submit">
+        Plan my journey <Icon name="arrow" size={16} />
+      </button>
+      <p>Build a private trip brief to preview and copy.</p>
+    </form>
+  </section>
+</Layout>
+<style>
+  .manifesto {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(42px, 8vw, 140px);
+    align-items: center;
+  }
+  .chapter-copy > p:not(.eyebrow) {
+    color: var(--muted);
+    max-width: 48ch;
+    margin: 22px 0 19px;
+  }
+  .manifesto figure {
+    position: relative;
+    margin: 0 18px 0 0;
+  }
+  .manifesto figure > img:first-child {
+    height: clamp(275px, 25vw, 430px);
+    width: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+  .manifesto figcaption {
+    font-size: 11px;
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    color: var(--muted);
+  }
+  .manifesto figcaption span {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--rust);
+    margin-top: 2px;
+  }
+  .manifesto figure {
+    isolation: isolate;
+    padding: clamp(10px, 1vw, 16px);
+    background: #fffdf1;
+    box-shadow: 0 15px 35px -13px #0b2f2745;
+  }
+  .manifesto figure:before,
+  .manifesto figure:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #fff9e8;
+    box-shadow: 0 6px 19px -8px #0e241956;
+    transition: transform 0.55s var(--ease);
+  }
+  .manifesto figure:before {
+    transform: rotate(5deg);
+    background: #d8bf8e;
+  }
+  .manifesto figure:after {
+    transform: rotate(-3deg);
+  }
+  .manifesto figure:hover:before {
+    transform: rotate(7deg) translateY(-6px);
+  }
+  .manifesto figure:hover:after {
+    transform: rotate(-4deg);
+  }
+  .manifesto figure :global(bliss-postcard) {
+    position: absolute;
+    right: -16px;
+    bottom: -11px;
+    background: #214435;
+    border: 4px solid #fff6df;
+    border-radius: 50%;
+    box-shadow: 0 7px 16px #30220d44;
+  }
+  .manifesto :global(.souvenir) {
+    width: clamp(75px, 7.2vw, 110px);
+  }
+  .manifesto :global(.wake) {
+    display: none;
+  }
+  .manifesto figcaption {
+    padding-right: 70px;
+    flex-wrap: wrap;
+    gap: 3px 9px;
+  }
+  .atlas-section {
+    background: #eeede2;
+    border-block: 1px solid var(--line);
+  }
+
+  .home-journeys {
+    padding-top: var(--space);
+  }
+  .interest-art {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 55%;
+    height: 100%;
+  }
+  .interest-art img,
+  .interest-art:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.55s;
+    opacity: 0;
+  }
+  .interest-art .show,
+  .interest-art:after {
+    opacity: 1;
+  }
+  .interest-art:after {
+    background: linear-gradient(90deg, #234b3b, transparent 68%);
+  }
+  .experience-band .wrap {
+    position: relative;
+  }
+  .experience-band {
+    position: relative;
+    background: #234b3b;
+    color: #f9f5e8;
+    padding: clamp(50px, 6vw, 96px) 0;
+  }
+  .experience-band .eyebrow {
+    color: #e8c892;
+  }
+  .experience-band em {
+    color: #e9cd9a;
+  }
+  .interest-links {
+    max-width: 55%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .interest-links a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border: 1px solid #ffffff5e;
+    padding: 12px 18px;
+    border-radius: 30px;
+    font-size: 14px;
+  }
+  .interest-links a:hover {
+    background: #335d4a;
+  }
+  .interest-links svg {
+    color: #eacd9b;
+  }
+  .stories {
+    display: grid;
+    grid-template-columns: 1.18fr 1fr;
+    align-items: start;
+    gap: 5vw;
+  }
+  .story-link:nth-child(2) {
+    margin-top: 55px;
+  }
+  .story-photo {
+    aspect-ratio: 1.9;
+    overflow: hidden;
+  }
+  .story-link .card-summary {
+    max-width: 61ch;
+  }
+  .plan-home {
+    display: grid;
+    grid-template-columns: 1fr 0.75fr;
+    align-items: center;
+    gap: 8vw;
+  }
+  .plan-home form {
+    max-width: 450px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 15px;
+  }
+  .plan-home label,
+  .plan-home select,
+  .plan-home form p {
+    grid-column: 1/-1;
+  }
+  .plan-home label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .plan-home select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #98a392;
+    border-radius: 3px;
+    background: #fffcf5;
+    color: var(--ink);
+  }
+  .plan-home form p {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  @media (max-width: 900px) {
+    .manifesto {
+      gap: 32px;
+    }
+  }
+  @media (max-width: 650px) {
+    .manifesto,
+    .plan-home,
+    .stories {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .manifesto figure {
+      width: calc(100% - 14px);
+    }
+
+    .experience-band {
+      padding-bottom: 230px;
+    }
+    .interest-art {
+      height: 230px;
+      top: auto;
+      bottom: 0;
+      width: 100%;
+    }
+    .interest-art:after {
+      background: linear-gradient(#234b3b, transparent);
+    }
+    .interest-links {
+      max-width: none;
+      gap: 8px;
+    }
+    .interest-links a {
+      padding: 9px 13px;
+      font-size: 13px;
+    }
+    .story-link:nth-child(2) {
+      margin-top: 0;
+    }
+    .plan-home form {
+      width: 100%;
+    }
+  }
+
+  .experience-band {
+    background: #0e322c;
+    padding-block: clamp(85px, 9vw, 150px);
+  }
+  .experience-band .wrap {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: 4vw;
+  }
+  .interest-art:after {
+    background: linear-gradient(90deg, #0e322c, transparent 96%);
+  }
+  .interest-links {
+    max-width: none;
+  }
+  .experience-band h2,
+  .experience-band em {
+    font: 400 clamp(51px, 6vw, 114px)/1.08 var(--display);
+    letter-spacing: -0.065em;
+  }
+  .experience-band em {
+    font-style: italic;
+  }
+  .theme-lens {
+    width: min(100%, 32vw);
+    justify-self: center;
+  }
+  .interest-links a:is(:hover, :focus-visible, [data-current]) {
+    background: #f8dca5;
+    color: #0e322c;
+  }
+  .interest-links a:is(:hover, :focus-visible, [data-current]) svg {
+    color: inherit;
+  }
+  @media (max-width: 700px) {
+    .experience-band {
+      padding-block: 55px 38px;
+    }
+    .experience-band .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: 65px;
+    }
+    .theme-lens {
+      width: min(71vw, 340px);
+      align-self: center;
+    }
+    .interest-art {
+      height: 52%;
+      bottom: 0;
+      top: auto;
+      width: 100%;
+    }
+    .interest-art:after {
+      background: linear-gradient(#0e322c, transparent 93%);
+    }
+  }
+</style>

@@ -1,0 +1,51 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Atlas from '../components/Atlas.astro';
+---
+
+<Layout
+  title="Explore India · The interactive atlas"
+  description="Explore all 28 states and eight union territories of India with a 3D relief map and local destination guides."
+>
+  <Crumbs current="Explore India" />
+  <header class="wrap intro">
+    <div>
+      <p class="eyebrow">The Bliss atlas &nbsp; · &nbsp; 28 states &nbsp; / &nbsp; 8 territories</p>
+      <h1>
+        Explore <em>India.</em>
+      </h1>
+    </div>
+    <p class="lede">
+      Choose a state or territory on the map, or search for a place to open its travel guide.
+    </p>
+  </header>
+  <section class="wrap collection" aria-label="Interactive India atlas">
+    <Atlas />
+  </section>
+</Layout>
+<style>
+  .intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 22px;
+    padding-block: clamp(24px, 3vw, 48px);
+  }
+  .intro h1 {
+    margin-bottom: 0;
+  }
+  .intro .lede {
+    max-width: 40ch;
+    margin-bottom: 5px;
+  }
+  @media (max-width: 870px) {
+    .intro {
+      display: grid;
+      gap: 14px;
+    }
+    .eyebrow {
+      font-size: 9px;
+    }
+  }
+</style>

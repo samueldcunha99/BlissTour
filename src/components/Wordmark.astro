@@ -1,0 +1,14 @@
+---
+import logo from '../../public/brand/logo.svg?raw';
+const artwork = logo.replace('color="#214d40"', 'width="108" height="48" aria-hidden="true"');
+---
+
+<span class="wordmark" set:html={artwork} />
+<style>
+  @media (max-width: 800px) {
+    .wordmark :global(svg) {
+      width: 96px;
+      height: 43px;
+    }
+  }
+</style>

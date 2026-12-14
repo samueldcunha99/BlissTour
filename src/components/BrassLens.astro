@@ -1,0 +1,384 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  panes: { label: string; href: string; image: string; caption: string }[];
+}
+const { panes } = Astro.props;
+---
+
+<div class="lens-mount">
+  <div class="instrument">
+    <div class="handle">
+      <div></div>
+    </div>
+    <div class="casing"></div>
+    <div class="milling"></div>
+    <div class="lip"></div>
+    <div class="dial">
+      <svg class="bezel" viewBox="0 0 500 500" aria-hidden="true">
+        {Array.from({ length: 120 }, (_, i) => (
+          <path
+            transform={'rotate(' + i * 3 + ' 250 250)'}
+            d={'M250 11v' + (i % 5 ? 7 : i % 15 ? 13 : 18)}
+            stroke={i % 5 ? '#b9a476' : '#ffdb91'}
+            stroke-width={i % 5 ? 1 : 2.3}
+          />
+        ))}
+        <circle cx="250" cy="250" r="244" stroke="#c09551" fill="none" />
+        <circle cx="250" cy="250" r="213" stroke="#b59350" fill="none" />
+        {['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((heading, i) => (
+          <g transform={'rotate(' + i * 45 + ' 250 250)'}>
+            <text
+              x="250"
+              y="45"
+              text-anchor="middle"
+              fill={i === 0 ? '#ff9568' : '#ffdc97'}
+              font-family="Georgia,serif"
+              font-size={i % 2 ? '13' : '21'}
+            >
+              {heading}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+    <div class="inner-lip"></div>
+    <div class="window">
+      {panes.map((p, i) => (
+        <a
+          class:list={['view', { selected: i === 0 }]}
+          href={p.href}
+          aria-hidden={i !== 0}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          <img src={p.image} alt="" fetchpriority={i === 0 ? 'auto' : 'low'} loading="lazy" />
+          <span>
+            <small>{p.caption}</small>
+            <b class:list={[{ long: p.label.length > 14 }]}>{p.label}</b>
+            <Icon name="diagonal" size={19} />
+          </span>
+        </a>
+      ))}
+    </div>
+    <div class="pointer"></div>
+    <div class="glass"></div>
+    <div class="sight"></div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.lens-mount').forEach((mount) => {
+    const instrument = mount.querySelector<HTMLElement>('.instrument')!;
+    const root = mount.closest<HTMLElement>('[data-viewfinder]')!;
+    const buttons = [...root.querySelectorAll<HTMLElement>('[data-bearing]')];
+    const art = root.querySelectorAll('[data-scene-art]');
+    const links = [...mount.querySelectorAll<HTMLAnchorElement>('.view')];
+    const dial = mount.querySelector<HTMLElement>('.bezel')!;
+    let index = 0,
+      turn = 0;
+    const still = matchMedia('(prefers-reduced-motion:reduce)');
+    const choose = (n: number) => {
+      const next = (n + links.length) % links.length;
+      if (index === next) return;
+      const delta = next - index;
+      turn -=
+        ((Math.abs(delta) > links.length / 2 ? delta - Math.sign(delta) * links.length : delta) *
+          360) /
+        links.length;
+      index = next;
+      art.forEach((img, i) => img.classList.toggle('show', i === index));
+      dial.style.transform = 'rotate(' + turn + 'deg)';
+      buttons.forEach((el, i) => {
+        if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', String(i === index));
+        else el.toggleAttribute('data-current', i === index);
+      });
+      links.forEach((link, i) => {
+        link.classList.toggle('selected', i === index);
+        link.setAttribute('aria-hidden', String(i !== index));
+        link.tabIndex = i === index ? 0 : -1;
+      });
+      const live = root.querySelector('[data-bearing-live]');
+      if (live) live.textContent = links[index].innerText;
+    };
+    buttons.forEach((el, i) => {
+      el.addEventListener('click', () => choose(i));
+      if (el.tagName === 'A') {
+        el.addEventListener('pointerenter', () => choose(i));
+        el.addEventListener('focus', () => choose(i));
+      }
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        choose(i + (e.key === 'ArrowRight' ? 1 : -1));
+        buttons[index].focus({ preventScroll: true });
+      });
+    });
+    root
+      .querySelectorAll<HTMLElement>('[data-turn-lens]')
+      .forEach((btn) =>
+        btn.addEventListener('click', () => choose(index + Number(btn.dataset.turnLens))),
+      );
+    let origin = 0,
+      depth = 0;
+    mount.addEventListener(
+      'touchstart',
+      (e) => {
+        origin = e.touches[0].clientX;
+        depth = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    mount.addEventListener(
+      'touchend',
+      (e) => {
+        const dx = e.changedTouches[0].clientX - origin;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - depth) * 1.5)
+          choose(index + (dx < 0 ? 1 : -1));
+      },
+      { passive: true },
+    );
+    let frame = 0;
+    mount.addEventListener('pointermove', (e) => {
+      if (still.matches || e.pointerType === 'touch' || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const r = mount.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5,
+          y = (e.clientY - r.top) / r.height - 0.5;
+        instrument.style.transform = 'rotateY(' + x * 28 + 'deg) rotateX(' + -y * 25 + 'deg)';
+        instrument.style.setProperty('--light', String(120 + x * 100) + 'deg');
+      });
+    });
+    mount.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      instrument.style.transform = '';
+      instrument.style.removeProperty('--light');
+    });
+  });
+</script>
+<style>
+  .lens-mount {
+    position: relative;
+    aspect-ratio: 1;
+    width: 100%;
+    container-type: inline-size;
+    perspective: 1000px;
+    touch-action: pan-y;
+    isolation: isolate;
+  }
+  .instrument {
+    position: absolute;
+    inset: 3%;
+    transform-style: preserve-3d;
+    transform: rotateY(-12deg) rotateX(9deg);
+    transition: transform 0.55s var(--ease);
+    --brass: conic-gradient(
+      from var(--light, 120deg),
+      #84501e,
+      #fee6a5 8%,
+      #b47c3d 12%,
+      #7c481a 17%,
+      #e5af55 27%,
+      #fff5c8 31%,
+      #d6a056 35%,
+      #673915 47%,
+      #f1c16c 53%,
+      #fffbd3 61%,
+      #945623 68%,
+      #d8a560 75%,
+      #fff0ad 80%,
+      #ab6a2c 92%,
+      #84501e
+    );
+  }
+  .instrument > div {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .casing,
+  .milling,
+  .lip,
+  .inner-lip,
+  .handle,
+  .handle div {
+    background: var(--brass);
+  }
+  .casing {
+    inset: 0;
+    box-shadow:
+      0 3cqw 1cqw -1cqw #48280899,
+      0 10cqw 13cqw -4cqw #07191099,
+      0 1.7cqw #5e3519,
+      0 2cqw #ab752c,
+      0 2.35cqw #5c3514,
+      inset 0 0.35cqw 0.35cqw #fff1cc;
+  }
+  .handle {
+    width: 20%;
+    height: 20%;
+    top: -16%;
+    left: 40%;
+    border-radius: 100%;
+    mask: radial-gradient(transparent 49%, #000 51% 69%, transparent 70%);
+    transform: translateZ(-0.5cqw);
+  }
+  .instrument:after {
+    position: absolute;
+    content: '';
+    width: 9%;
+    height: 8%;
+    top: -6%;
+    left: 45.5%;
+    background:
+      repeating-linear-gradient(90deg, #fff2ae44 0 0.38cqw, #40220544 0.4cqw 0.78cqw),
+      linear-gradient(90deg, #754315, #ffe6a2, #a86325);
+    border-radius: 24%;
+    box-shadow:
+      0 -0.6cqw #cf9149,
+      0 -1cqw #46280e;
+    transform: translateZ(-0.1cqw);
+  }
+  .milling {
+    inset: 0.7%;
+    background:
+      repeating-conic-gradient(#451e0666 0deg 0.45deg, #fef7d167 0.54deg 1.1deg), var(--brass);
+    transform: translateZ(0.3cqw);
+    box-shadow: inset 0 0 0 0.2cqw #90602f;
+  }
+  .lip {
+    inset: 2.2%;
+    transform: translateZ(0.75cqw);
+    box-shadow:
+      0 0 0 0.24cqw #552d0f,
+      inset 0 0 0 0.24cqw #ffe6a9;
+  }
+  .dial {
+    inset: 4%;
+    transform: translateZ(1cqw);
+    background: radial-gradient(#422f17, #163832 53%, #061d1d);
+    box-shadow:
+      0 0 0 0.3cqw #51310e,
+      inset 0 0 2cqw #000;
+  }
+  .bezel {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.92s cubic-bezier(0.18, 0.82, 0.22, 1);
+  }
+  .inner-lip {
+    inset: 13.5%;
+    transform: translateZ(1.2cqw);
+    box-shadow: 0 0 0 0.22cqw #130c04;
+  }
+  .window,
+  .glass {
+    inset: 15%;
+    transform: translateZ(1.4cqw);
+    overflow: hidden;
+  }
+  .view,
+  .view img,
+  .view span {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .view {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.43s;
+    background: #163832;
+  }
+  .view.selected {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+  }
+  .view img {
+    object-fit: cover;
+    transition: transform 0.85s var(--ease);
+    transform: scale(1.16);
+  }
+  .view.selected img {
+    transform: none;
+  }
+  .view.selected:hover img {
+    transform: scale(1.07);
+  }
+  .view span {
+    color: var(--ivory);
+    background: linear-gradient(transparent 20%, #03191429 36%, #041b17df 96%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-direction: column;
+    padding-bottom: 12%;
+    gap: 2cqw;
+    text-align: center;
+  }
+  small {
+    font: 400 2.6cqw var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #ffebbb;
+  }
+  b {
+    font: italic 400 11.5cqw/0.97 var(--serif);
+  }
+  b.long {
+    font-size: 7.5cqw;
+    max-width: 80%;
+    overflow-wrap: anywhere;
+  }
+  .view:focus-visible {
+    outline: none;
+  }
+  .window:focus-within {
+    box-shadow: 0 0 0 1cqw #fff;
+  }
+  .glass {
+    background: linear-gradient(
+      var(--light, 120deg),
+      #fff9 2%,
+      #ffffff0d 35%,
+      transparent 35.5% 64%,
+      #fff1 65%,
+      transparent 90%
+    );
+    transform: translateZ(1.58cqw);
+    box-shadow:
+      inset 1cqw 1.4cqw 3.6cqw #091403bb,
+      inset -0.2cqw -0.55cqw 1.4cqw #fff6;
+    pointer-events: none;
+  }
+  .pointer,
+  .sight {
+    top: 10.6%;
+    left: 46.8%;
+    width: 6.4%;
+    height: 8.6%;
+    background: linear-gradient(90deg, #ff956d 50%, #c44020 50%);
+    clip-path: polygon(0 0, 50% 17%, 100% 0, 50% 100%);
+    transform: translateZ(2.5cqw);
+    pointer-events: none;
+  }
+  .sight {
+    top: auto;
+    bottom: 10.6%;
+    background: linear-gradient(90deg, #fff0bc 50%, #b88540 50%);
+    rotate: 180deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .instrument {
+      animation: settle 0.9s var(--ease) backwards;
+    }
+    @keyframes settle {
+      from {
+        transform: rotateY(-46deg) rotateX(17deg) rotateZ(-14deg) translateY(6%);
+        opacity: 0.2;
+      }
+    }
+  }
+</style>

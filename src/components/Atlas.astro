@@ -1,0 +1,278 @@
+---
+import { destinations } from '../data/destinations';
+import shapes from '../../public/atlas/india.json';
+import Icon from './Icon.astro';
+import '../styles/atlas.css';
+
+const atlas = [...destinations].sort((a, b) => a.name.localeCompare(b.name));
+const featured = atlas.find((d) => d.slug === 'rajasthan')!;
+const geometry = shapes as Record<string, { d: string; center: number[]; bounds: number[] }>;
+const keyFor = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll('&', 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const geometryFor = (d: typeof featured) => geometry[d.slug] ?? geometry[keyFor(d.name)];
+if (atlas.length !== 36 || atlas.some((d) => !geometryFor(d)))
+  throw new Error('Every destination must have atlas geometry');
+const islandSlugs = ['lakshadweep', 'andaman-and-nicobar-islands'];
+// Optical label centres, independent of the boundary hit targets.
+const labels: Record<string, [number, number]> = {
+  ladakh: [223, 79],
+  rajasthan: [159, 236],
+  gujarat: [122, 309],
+  'uttar-pradesh': [288, 234],
+  'madhya-pradesh': [246, 310],
+  maharashtra: [207, 375],
+  karnataka: [212, 461],
+  assam: [506, 245],
+  odisha: [355, 357],
+  'tamil-nadu': [247, 547],
+  bihar: [379, 255],
+  telangana: [263, 410],
+  punjab: [193, 157],
+};
+const smallShapesLast = [...atlas].sort((a, b) => {
+  const area = (d: typeof featured) => {
+    const [x1, y1, x2, y2] = geometryFor(d).bounds;
+    return (x2 - x1) * (y2 - y1);
+  };
+  return area(b) - area(a);
+});
+const cards = atlas.map(
+  ({ slug, name, type, region, teaser, image, imageAlt, places, interests, season }) => ({
+    slug,
+    name,
+    type,
+    region,
+    teaser,
+    image,
+    imageAlt,
+    places: places.map(({ name }) => name),
+    interests,
+    season,
+  }),
+);
+---
+
+<bliss-atlas class="bliss-atlas" data-featured={featured.slug}>
+  <script
+    is:inline
+    type="application/json"
+    data-atlas-data
+    set:html={JSON.stringify(cards).replaceAll('<', '\\u003c')}
+  />
+  <div class="at-spread">
+    <div class="at-map">
+      <div class="at-finder">
+        <label class="at-search">
+          <svg
+            viewBox="0 0 20 20"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            aria-hidden="true"
+          >
+            <circle cx="8.5" cy="8.5" r="5.5" />
+            <path d="m12.5 12.5 4 4" />
+          </svg>
+          <input
+            type="search"
+            autocomplete="off"
+            aria-controls="place-results"
+            aria-label="Search states, territories or places"
+            placeholder="Find a place"
+          />
+        </label>
+
+        <div class="at-results" id="place-results" hidden>
+          <p class="at-result-count" data-results aria-live="polite">
+            36 destinations
+          </p>
+          <div class="at-options">
+            {atlas.map((d) => (
+              <button type="button" data-pick={d.slug} aria-pressed="false">
+                <span>{d.name}</span>
+                <Icon name="right" size={13} />
+              </button>
+            ))}
+          </div>
+          <div class="at-empty" hidden>
+            <p>No matching destinations.</p>
+            <button type="button" data-clear>
+              Clear search
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="at-sheet">
+        <svg
+          class="at-chart"
+          viewBox="0 0 650 665"
+          role="group"
+          aria-label="Interactive map of India. Use arrow keys to browse, then Enter or Space to select."
+        >
+          <defs>
+            <clipPath id="raised-outline">
+              <path id="selected-region" clip-rule="evenodd" data-raised-outline />
+            </clipPath>
+            <linearGradient id="atlas-wash" x2=".36" y2="1">
+              <stop stop-color="#d56528" stop-opacity=".74" />
+              <stop offset="1" stop-color="#963f1c" stop-opacity=".93" />
+            </linearGradient>
+          </defs>
+          <g class="at-compass" transform="translate(510 130)" aria-hidden="true">
+            <text y="-32" text-anchor="middle">
+              N
+            </text>
+            <circle r="15" fill="none" />
+            <path d="M0-24 4-4 0 0Z M24 0 4 4 0 0Z M0 24-4 4 0 0Z M-24 0-4-4 0 0Z" fill="#7b795f" />
+            <path d="M0-24-4-4 0 0Z M24 0 4-4 0 0Z M0 24 4 4 0 0Z M-24 0-4 4 0 0Z" fill="#eeeadd" />
+          </g>
+          <image
+            id="atlas-relief"
+            href="/atlas/relief.webp"
+            width="650"
+            height="665"
+            pointer-events="none"
+            aria-hidden="true"
+          />
+          <g class="at-land">
+            {smallShapesLast.map((d) => (
+              <path
+                d={geometryFor(d).d}
+                fill="transparent"
+                fill-rule="evenodd"
+                id={'atlas-shape-' + d.slug}
+                data-shape={d.slug}
+                role="button"
+                tabindex={d.slug === featured.slug ? '0' : '-1'}
+                aria-label={d.name}
+                aria-pressed="false"
+              />
+            ))}
+          </g>
+          <g class="at-raised" aria-hidden="true" pointer-events="none">
+            <use class="at-cut-shadow" href="#selected-region" fill="#87442a" fill-rule="evenodd" />
+            <use href="#atlas-relief" clip-path="url(#raised-outline)" />
+            <use
+              href="#selected-region"
+              fill-rule="evenodd"
+              fill="url(#atlas-wash)"
+              stroke="#ffe8aa"
+              stroke-width="1.5"
+            />
+          </g>
+          <g class="at-land-label" aria-hidden="true">
+            {atlas
+              .filter((d) => labels[d.slug])
+              .map((d) => (
+                <text
+                  x={labels[d.slug][0]}
+                  y={labels[d.slug][1]}
+                  data-map-label={d.slug}
+                  text-anchor="middle"
+                >
+                  {d.name}
+                </text>
+              ))}
+          </g>
+          <g class="at-water-label" aria-hidden="true">
+            <text x="39" y="447">
+              Arabian Sea
+            </text>
+            <text x="437" y="406">
+              Bay of Bengal
+            </text>
+            <text x="337" y="642" text-anchor="middle">
+              Indian Ocean
+            </text>
+          </g>
+        </svg>
+        {islandSlugs.map((slug) => {
+          const d = atlas.find((d) => geometryFor(d) === geometry[slug])!;
+          return (
+            <button class="at-island" type="button" data-island={d.slug} aria-pressed="false">
+              {slug === 'lakshadweep' ? 'Lakshadweep' : 'Andaman & Nicobar'}
+            </button>
+          );
+        })}
+      </div>
+      <span class="at-map-caption" data-map-hint></span>
+    </div>
+    <article class="at-card" aria-label="Atlas destination guide">
+      <div class="at-photo">
+        <img
+          src={`/images/thumbs/${featured.slug}.webp`}
+          srcset={`/images/thumbs/${featured.slug}.webp 620w, ${featured.image} 1280w`}
+          sizes="(max-width: 740px) 88vw, (max-width: 1600px) 33vw, 550px"
+          alt={featured.imageAlt}
+          width="720"
+          height="390"
+          loading="lazy"
+          data-photo
+        />
+      </div>
+      <div class="at-card-body">
+        <div class="at-meta">
+          <span class="at-dot"></span>
+          <span data-card-label>Featured destination</span>
+        </div>
+        <h3 data-card-name>{featured.name}</h3>
+        <p class="at-teaser" data-card-teaser>
+          {featured.teaser}
+        </p>
+        <div class="at-field">
+          <span>Places to explore</span>
+          <p data-card-places>
+            {featured.places
+              .slice(0, 3)
+              .map((p) => p.name)
+              .join(' · ')}
+          </p>
+        </div>
+        <div class="at-field">
+          <span>Season notes</span>
+          <p data-card-season>{featured.season}</p>
+        </div>
+        <div class="at-field">
+          <span>Interests</span>
+          <p data-card-interests>{featured.interests.join(' · ')}</p>
+        </div>
+        <a href={`/destinations/${featured.slug}/`} data-card-link>
+          <span>Explore {featured.name}</span>
+          <Icon name="diagonal" size={15} />
+        </a>
+      </div>
+    </article>
+  </div>
+  <div class="at-foot">
+    <span>
+      Map adapted from{' '}
+      <a href="https://www.geoboundaries.org/api/current/gbOpen/IND/ADM1/">
+        DataMeet / geoBoundaries
+      </a>{' '}
+      · <a href="https://creativecommons.org/licenses/by/2.5/in/">CC BY 2.5 IN</a>· Terrain from{' '}
+      <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>, USGS and NOAA
+    </span>
+  </div>
+  <p class="at-sr" role="status" aria-live="polite" data-announcement></p>
+  <noscript>
+    <details>
+      <summary>Open the destination index</summary>
+      <ul>
+        {atlas.map((d) => (
+          <li>
+            <a href={`/destinations/${d.slug}/`}>{d.name}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  </noscript>
+</bliss-atlas>
+<script>
+  import './atlas';
+</script>

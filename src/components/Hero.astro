@@ -1,0 +1,997 @@
+---
+import { photograph } from '../data/photography';
+import Icon from './Icon.astro';
+import PopUpAtlas from './PopUpAtlas.astro';
+const slides = [
+  {
+    slug: 'rajasthan',
+    name: 'Rajasthan',
+    place: 'Hawa Mahal, Jaipur',
+    note: 'Palace of the winds',
+    landscape: 'Lake Pichola, Udaipur',
+  },
+  {
+    slug: 'kerala',
+    name: 'Kerala',
+    place: 'Alappuzha, Kerala',
+    note: 'The backwaters',
+    landscape: 'Alappuzha, Kerala',
+  },
+  {
+    slug: 'ladakh',
+    name: 'Ladakh',
+    place: 'Pangong Lake, Ladakh',
+    note: 'The high Himalaya',
+    landscape: 'Pangong Lake, Ladakh',
+  },
+];
+---
+
+<section class="folio-hero" aria-label="The pop-up atlas of India" data-current="rajasthan">
+  <div class="vistas" aria-hidden="true">
+    {slides.map((s, i) => (
+      <picture>
+        <source
+          media="(max-width: 700px) and (orientation: portrait)"
+          srcset={'/objects/small/' + (i === 0 ? 'udaipur-lake' : 'hero-' + s.slug) + '.webp'}
+        />
+        <img
+          class:list={['vista', { present: !i }]}
+          {...photograph(i === 0 ? 'udaipur-lake' : i === 1 ? 'hero-kerala' : 'ladakh')}
+          fetchpriority={i === 0 ? 'high' : 'low'}
+        />
+      </picture>
+    ))}
+  </div>
+  <div class="folio-light" aria-hidden="true"></div>
+
+  <div class="wrap folio-main">
+    <div class="folio-copy">
+      <p class="folio-kicker">
+        <Icon name="sun" size={24} />
+        <span></span>The Indian travel atlas
+      </p>
+      <h1>
+        <span>India, an</span>
+        <br />
+        <em>open book.</em>
+      </h1>
+      <p class="folio-desc">
+        Turn the page from Jaipur’s palace windows to Kerala’s waterways and the high lakes of
+        Ladakh.
+      </p>
+      <div class="folio-actions">
+        <a class="button" href="/explore">
+          <Icon name="compass" size={18} /> Explore India <Icon name="arrow" size={16} />
+        </a>
+        <a class="folio-plan" href="/plan">
+          Plan my journey <Icon name="diagonal" size={14} />
+        </a>
+      </div>
+    </div>
+    <div class="folio-art">
+      <button type="button" class="view-mode" aria-pressed="false">
+        <svg
+          width="15"
+          height="15"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.3"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+        >
+          <path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5" />
+        </svg>
+        <span>View landscape</span>
+      </button>
+      <div class="book-holder">
+        <PopUpAtlas />
+      </div>
+      <a class="plate-caption" href="/destinations/rajasthan" id="scene-place">
+        <span class="caption-rule"></span>
+        <Icon name="pin" size={13} />
+        <span data-plate-label>{slides[0].place}</span>
+        <Icon name="diagonal" size={12} />
+      </a>
+    </div>
+  </div>
+  <div class="scene-rail">
+    <div class="wrap scene-inner">
+      <div class="rail-count">
+        <span>Atlas scenes</span>
+        <div>
+          <b id="scene-num">01</b>
+          <i></i>
+          <small>03</small>
+        </div>
+      </div>
+      <div class="scene-picks" role="group" aria-label="Choose a pop-up scene">
+        {slides.map((s, i) => (
+          <button type="button" class="scene-pick" aria-pressed={i === 0} data-scene-index={i}>
+            <span class="pick-img">
+              <img
+                src={'/objects/small/' + s.slug + '.webp'}
+                fetchpriority="low"
+                width="78"
+                height="56"
+                alt=""
+              />
+            </span>
+            <span class="pick-words">
+              <strong>{s.name}</strong>
+              <small>{s.note}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div class="scene-direction">
+        <button type="button" data-step="-1" aria-label="Previous landscape">
+          <Icon name="left" size={15} />
+        </button>
+        <button type="button" data-step="1" aria-label="Next landscape">
+          <Icon name="right" size={15} />
+        </button>
+      </div>
+    </div>
+  </div>
+  <p class="sr-only" data-plate-status role="status"></p>
+  <script type="application/json" id="folio-data" set:html={JSON.stringify(slides)}></script>
+</section>
+<script>
+  const hero = document.querySelector<HTMLElement>('.folio-hero')!;
+  const mode = hero.querySelector<HTMLButtonElement>('.view-mode')!;
+  const plates = JSON.parse(document.querySelector('#folio-data')!.textContent!) as {
+    slug: string;
+    name: string;
+    place: string;
+    landscape: string;
+  }[];
+  const scenePicks = [...hero.querySelectorAll<HTMLButtonElement>('[data-scene-index]')];
+  let current = 0;
+  function updateCaption() {
+    const plate = plates[current];
+    hero.querySelector('[data-plate-label]')!.textContent = hero.classList.contains('wide-open')
+      ? plate.landscape
+      : plate.place;
+  }
+  function panorama(enabled: boolean) {
+    hero.classList.toggle('wide-open', enabled);
+    mode.setAttribute('aria-pressed', String(enabled));
+    mode.querySelector('span')!.textContent = enabled ? 'Open pop-up book' : 'View landscape';
+    updateCaption();
+  }
+  mode.addEventListener('click', () => panorama(!hero.classList.contains('wide-open')));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && hero.classList.contains('wide-open')) panorama(false);
+  });
+  let startX = 0,
+    startY = 0;
+  const art = hero.querySelector<HTMLElement>('.book-holder')!;
+  art.addEventListener(
+    'touchstart',
+    (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  art.addEventListener(
+    'touchend',
+    (e) => {
+      const dx = e.changedTouches[0].clientX - startX,
+        dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6)
+        selectPlate(current + (dx < 0 ? 1 : -1));
+    },
+    { passive: true },
+  );
+  const story = hero.querySelector('.folio-desc')!;
+  const captions = [
+    story.textContent,
+    'Drift past coconut groves and follow the canals of Alappuzha into the open lake.',
+    'Cross the high passes of Ladakh to the changing blues of Pangong Lake.',
+  ];
+  function selectPlate(next: number) {
+    const index = (next + plates.length) % plates.length;
+    if (index === current) return;
+    current = index;
+    const plate = plates[index];
+    hero.dataset.current = plate.slug;
+    story.textContent = captions[index];
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      story.animate(
+        [
+          { opacity: 0.15, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 400, easing: 'ease-out' },
+      );
+    hero.querySelectorAll('.vista').forEach((el, i) => el.classList.toggle('present', i === index));
+    scenePicks.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)));
+    hero.querySelector('#scene-num')!.textContent = String(index + 1).padStart(2, '0');
+    const link = hero.querySelector<HTMLAnchorElement>('#scene-place')!;
+    link.href = '/destinations/' + plate.slug;
+    updateCaption();
+    hero.querySelector('[data-plate-status]')!.textContent =
+      'Opened the ' + plate.name + ' pop-up scene.';
+    window.dispatchEvent(new CustomEvent('bliss:scene', { detail: { slug: plate.slug } }));
+  }
+  scenePicks.forEach((button, i) => button.addEventListener('click', () => selectPlate(i)));
+  hero
+    .querySelectorAll<HTMLButtonElement>('[data-step]')
+    .forEach((b) =>
+      b.addEventListener('click', () => selectPlate(current + Number(b.dataset.step))),
+    );
+</script>
+<style>
+  .folio-hero {
+    --foil: #ebc98e;
+    --glow: #b29962;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #f9f2df;
+    background: #102d29;
+  }
+  .vistas,
+  .vista,
+  .folio-light {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .vistas {
+    z-index: -2;
+    background: #132d26;
+    overflow: hidden;
+  }
+  .vista {
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.08);
+    transition:
+      opacity 0.65s,
+      transform 1.1s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .vista.present {
+    opacity: 1;
+    transform: scale(1.01);
+  }
+  .folio-light {
+    z-index: -1;
+    background:
+      linear-gradient(90deg, #092523ed, #11272299 39%, #16352d0d 80%),
+      linear-gradient(#081919ac, transparent 36%, #0d221f22 66%, #071f1cf5);
+  }
+  .folio-main {
+    position: relative;
+    display: grid;
+    grid-template-columns: 0.86fr 1.14fr;
+    align-items: center;
+    column-gap: 1vw;
+    min-height: max(615px, calc(100svh - 103px));
+    padding-block: clamp(110px, 9vw, 160px) clamp(40px, 4vw, 70px);
+  }
+  .folio-copy {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .folio-copy a {
+    pointer-events: auto;
+  }
+  .folio-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-transform: uppercase;
+    color: #f0d2a0;
+    font: 600 10px/1.3 var(--sans);
+    letter-spacing: 0.23em;
+    margin-bottom: 27px;
+  }
+  .folio-kicker span {
+    width: 26px;
+    height: 1px;
+    background: #d7b981;
+  }
+  .folio-copy h1 {
+    font: 400 clamp(88px, 8.9vw, 154px)/0.86 var(--serif);
+    letter-spacing: -0.043em;
+  }
+  .folio-copy h1 span,
+  .folio-copy h1 em {
+    display: inline-block;
+    animation: unfold-type 0.8s cubic-bezier(0.16, 0.64, 0.26, 1) both;
+    transform-origin: 50% 100%;
+  }
+  .folio-copy h1 em {
+    color: #edcb91;
+    animation-delay: 0.09s;
+  }
+  .folio-desc {
+    font: 400 clamp(15px, 1.18vw, 19px)/1.66 var(--sans);
+    max-width: 37ch;
+    color: #eeede2;
+    margin-top: 25px;
+  }
+  .folio-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 28px;
+  }
+  .folio-actions .button {
+    color: #1d3229;
+    background: #efd198;
+    border-radius: 4px;
+    gap: 10px;
+    padding: 16px 21px;
+  }
+  .folio-actions .button:hover {
+    background: #ffe3b0;
+  }
+  .folio-plan {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #ded3b49e;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .folio-art {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .book-holder {
+    width: 115%;
+    margin-left: -2%;
+    position: relative;
+    isolation: isolate;
+  }
+  .plate-caption {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: #f6e8c7;
+    margin-top: 8px;
+  }
+  .plate-caption:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .caption-rule {
+    display: inline-block;
+    width: 26px;
+    height: 1px;
+    background: #c9b58a;
+  }
+  .scene-rail {
+    border-top: 1px solid #d0c49e48;
+    background: #0b211fac;
+    position: relative;
+  }
+  .scene-inner {
+    display: grid;
+    grid-template-columns: 0.65fr 3.4fr auto;
+    column-gap: clamp(22px, 4vw, 72px);
+    align-items: center;
+    min-height: 102px;
+  }
+  .rail-count > span {
+    color: #d3ceba;
+    text-transform: uppercase;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+  }
+  .rail-count > div {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+  }
+  .rail-count b {
+    font: 29px/1.2 var(--serif);
+    color: var(--foil);
+  }
+  .rail-count i {
+    width: 24px;
+    height: 1px;
+    background: #9d957a;
+  }
+  .rail-count small {
+    font: 13px var(--serif);
+    color: #f2e9d2;
+  }
+  .scene-picks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(10px, 2.2vw, 42px);
+    align-items: stretch;
+    align-self: stretch;
+  }
+  .scene-pick {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    position: relative;
+    text-align: left;
+    padding: 10px 0;
+  }
+  .scene-pick:after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    height: 2px;
+    background: #ebcb8e;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .scene-pick[aria-pressed='true']:after {
+    transform: scaleX(1);
+  }
+  .pick-img {
+    width: 63px;
+    height: 43px;
+    border: 1px solid #ffffff48;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .pick-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.68;
+    transition:
+      opacity 0.3s,
+      transform 0.5s;
+  }
+  .scene-pick:hover img,
+  .scene-pick[aria-pressed='true'] img {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  .pick-words {
+    display: grid;
+    gap: 3px;
+  }
+  .pick-words strong {
+    font: 400 clamp(22px, 1.9vw, 32px)/1 var(--serif);
+  }
+  .pick-words small {
+    color: #d1d7c7;
+    font-size: 11px;
+  }
+  .scene-direction {
+    display: flex;
+    gap: 8px;
+  }
+  .scene-direction button {
+    border: 1px solid #c8cdb87f;
+    color: #fffaec;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    height: 39px;
+    width: 39px;
+    border-radius: 50%;
+    transition:
+      color 0.2s,
+      background 0.2s;
+  }
+  .scene-direction button:hover {
+    color: #1e372d;
+    background: #e8ce9f;
+  }
+  .folio-hero :is(button, a):focus-visible {
+    outline-color: var(--foil);
+  }
+  @keyframes unfold-type {
+    from {
+      opacity: 0.08;
+      transform: translateY(0.2em) rotateX(-15deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (max-width: 1050px) {
+    .scene-inner {
+      column-gap: 21px;
+    }
+    .scene-picks {
+      gap: 16px;
+    }
+    .pick-img {
+      width: 49px;
+      height: 37px;
+    }
+    .scene-pick {
+      gap: 9px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(76px, 9vw, 100px);
+    }
+    .scene-inner {
+      grid-template-columns: 0.48fr 3.4fr auto;
+    }
+  }
+  @media (max-width: 860px) {
+    .folio-main {
+      grid-template-columns: 1fr;
+      min-height: 0;
+      padding-top: 99px;
+      padding-bottom: 14px;
+    }
+    .folio-copy {
+      max-width: 550px;
+    }
+    .folio-kicker {
+      margin-bottom: 15px;
+      font-size: 9px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(55px, 10.6vw, 81px);
+      line-height: 0.94;
+    }
+    .folio-copy h1 br {
+      display: none;
+    }
+    .folio-copy h1 em {
+      margin-left: 0.12em;
+    }
+    .folio-desc {
+      font-size: 14px;
+      max-width: 41ch;
+      margin-top: 15px;
+    }
+    .folio-actions {
+      gap: 18px;
+      margin-top: 16px;
+    }
+    .folio-actions .button {
+      min-height: 43px;
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+    .folio-art {
+      margin-top: 0;
+    }
+    .book-holder {
+      width: min(100%, 520px);
+      margin-left: 0;
+    }
+    .plate-caption {
+      margin-top: -4px;
+      font-size: 10px;
+    }
+    .scene-inner {
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      min-height: 74px;
+    }
+    .rail-count {
+      display: none;
+    }
+    .pick-words small {
+      display: none;
+    }
+    .scene-picks {
+      gap: 13px;
+    }
+    .pick-img {
+      width: 38px;
+      height: 32px;
+    }
+    .pick-words strong {
+      font-size: 23px;
+    }
+    .scene-direction button {
+      width: 34px;
+      height: 34px;
+    }
+  }
+  @media (max-width: 510px) {
+    .folio-main {
+      padding-top: 93px;
+      min-height: calc(88svh - 64px);
+      align-content: center;
+      row-gap: 5px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(52px, 12.6vw, 66px);
+    }
+    .folio-kicker svg {
+      width: 21px;
+      height: 21px;
+    }
+    .book-holder {
+      width: 104%;
+      margin: 0;
+    }
+    .scene-inner {
+      min-height: 64px;
+      gap: 10px;
+    }
+    .scene-picks {
+      gap: 6px;
+    }
+    .pick-words strong {
+      font-size: 19px;
+    }
+    .pick-img {
+      display: none;
+    }
+    .scene-pick {
+      justify-content: center;
+    }
+    .scene-direction {
+      gap: 5px;
+    }
+    .scene-direction button {
+      width: 31px;
+      height: 31px;
+    }
+    .plate-caption {
+      margin-top: 0;
+    }
+    .folio-art {
+      padding-top: 4px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .folio-copy h1 span,
+    .folio-copy h1 em {
+      animation: none;
+    }
+  }
+  .view-mode {
+    position: absolute;
+    top: -8px;
+    right: 0;
+    z-index: 3;
+    border: 1px solid #f8ebcb80;
+    padding: 8px 13px;
+    background: #10282275;
+    color: #fff9e9;
+    border-radius: 30px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 500;
+  }
+  .view-mode:hover {
+    background: #102822aa;
+  }
+  .book-holder {
+    transition:
+      transform 0.6s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.38s;
+  }
+  .wide-open .book-holder {
+    transform: translate3d(0, 17%, 0) scale(0.94);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .folio-light {
+    transition: opacity 0.45s;
+  }
+  .wide-open .folio-light {
+    opacity: 0.61;
+  }
+  .wide-open .plate-caption {
+    background: #0f2922b8;
+    padding: 7px 14px;
+    border-radius: 18px;
+  }
+  .folio-hero.wide-open .folio-copy {
+    filter: drop-shadow(0 1px 8px #0a1110bf);
+  }
+  @media (max-width: 860px) {
+    .view-mode {
+      top: auto;
+      bottom: -7px;
+      right: 0;
+      font-size: 10px;
+      gap: 5px;
+      padding: 7px 11px;
+    }
+    .plate-caption {
+      align-self: flex-start;
+      min-height: 22px;
+    }
+    .folio-main {
+      min-height: calc(100svh - 75px);
+      padding-top: 95px;
+      padding-bottom: 35px;
+    }
+    .folio-kicker {
+      margin-bottom: 14px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(56px, 12vw, 78px);
+      text-wrap: balance;
+    }
+    .folio-desc {
+      max-width: 36ch;
+    }
+    .folio-art {
+      margin-top: 6px;
+    }
+    .folio-light {
+      background:
+        linear-gradient(90deg, #0a2625dd, #0e282055),
+        linear-gradient(0deg, #0b211eed, transparent 40%, #0a201fc2);
+    }
+    .folio-art .book-holder {
+      max-width: min(100%, 490px);
+    }
+  }
+  @media (max-width: 510px) {
+    .folio-main {
+      min-height: calc(100svh - 65px);
+      row-gap: 16px;
+    }
+    .folio-copy h1 br {
+      display: block;
+    }
+    .folio-copy h1 em {
+      margin-left: 0;
+    }
+    .folio-copy h1 {
+      font-size: clamp(61px, 15.8vw, 81px);
+      line-height: 0.91;
+    }
+    .folio-hero .plate-caption {
+      font-size: 10px;
+      margin: 5px 0 0;
+      gap: 5px;
+    }
+    .caption-rule {
+      display: none;
+    }
+    .folio-art .book-holder {
+      max-width: 108%;
+    }
+    .folio-art {
+      margin-top: 0;
+    }
+    .folio-main {
+      padding-bottom: 30px;
+    }
+    .view-mode {
+      bottom: -4px;
+    }
+    .scene-direction button {
+      height: 36px;
+      width: 36px;
+    }
+  }
+  @media (max-height: 740px) and (max-width: 510px) {
+    .folio-main {
+      row-gap: 0;
+      padding-top: 86px;
+      padding-bottom: 20px;
+    }
+    .folio-copy h1 {
+      font-size: 53px;
+    }
+    .folio-desc {
+      font-size: 13px;
+    }
+    .folio-art .book-holder {
+      max-width: 91%;
+    }
+    .folio-kicker {
+      margin-bottom: 9px;
+    }
+  }
+  @media (min-width: 511px) and (max-width: 860px) {
+    .folio-main {
+      align-content: center;
+      gap: 20px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(54px, 9.8vw, 82px);
+    }
+    .folio-copy h1 span,
+    .folio-copy h1 em {
+      white-space: nowrap;
+    }
+    .folio-copy {
+      max-width: 100%;
+    }
+    .folio-art {
+      width: min(100%, 580px);
+      justify-self: center;
+    }
+    .folio-desc {
+      max-width: 43ch;
+      font-size: 16px;
+    }
+    .book-holder {
+      width: min(100%, 580px);
+    }
+    .folio-actions {
+      margin-top: 20px;
+    }
+  }
+  @media (min-width: 861px) and (max-width: 1120px) {
+    .folio-main {
+      grid-template-columns: 1fr 1.2fr;
+    }
+    .folio-actions {
+      gap: 16px;
+    }
+    .folio-actions .button {
+      padding: 14px;
+      font-size: 13px;
+    }
+    .folio-plan {
+      font-size: 12px;
+    }
+    .folio-art .book-holder {
+      width: 114%;
+    }
+    .rail-count > span {
+      letter-spacing: 0.1em;
+    }
+    .folio-kicker {
+      margin-bottom: 19px;
+    }
+  }
+  @media (max-width: 370px) {
+    .folio-actions {
+      gap: 13px;
+    }
+    .folio-actions .button {
+      padding: 11px;
+      font-size: 12px;
+    }
+    .folio-plan {
+      font-size: 12px;
+    }
+  }
+  @media (min-width: 861px) and (max-height: 879px),
+    (min-aspect-ratio: 17/10) and (min-width: 861px) {
+    .folio-main {
+      min-height: max(540px, calc(100svh - 85px));
+      padding-block: 115px 26px;
+    }
+    .folio-copy h1 {
+      font-size: clamp(80px, min(8.9vw, 15.5svh), 154px);
+    }
+    .folio-art .book-holder {
+      max-width: max(480px, calc(152svh - 383px));
+    }
+    .scene-inner {
+      min-height: 84px;
+    }
+  }
+
+  .folio-copy h1,
+  .folio-copy h1 em {
+    font-family: var(--display);
+    letter-spacing: -0.066em;
+    line-height: 1.03;
+  }
+  .folio-copy h1 {
+    font-size: clamp(66px, min(7.5vw, 13.6svh), 142px);
+  }
+  .folio-copy h1 em {
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .folio-copy .folio-kicker,
+  .rail-count > span {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .folio-desc {
+    max-width: 39ch;
+  }
+  .folio-actions .button {
+    border-radius: 50px;
+    background: var(--gold);
+  }
+  .folio-light {
+    background:
+      linear-gradient(90deg, #061f1fcc, #082b2340 50%, transparent 90%),
+      linear-gradient(#0a1a20b5, transparent 38%, #091d190d 60%, #061d1cef);
+  }
+  .scene-rail {
+    background: #061d1cea;
+  }
+  .pick-img {
+    border-radius: 50%;
+    height: 54px;
+    width: 54px;
+    transform: rotate(-9deg);
+    border: 2px solid #ceb88066;
+    outline: 1px solid transparent;
+    outline-offset: 3px;
+    transition:
+      transform 0.45s var(--ease),
+      outline-color 0.3s;
+  }
+  .scene-pick[aria-pressed='true'] .pick-img {
+    outline-color: var(--gold);
+    transform: rotate(0);
+  }
+  .scene-pick[aria-pressed='true'] strong {
+    color: var(--gold);
+  }
+  .scene-pick:after {
+    display: none;
+  }
+  .pick-words strong {
+    font-size: clamp(27px, 2.2vw, 40px);
+  }
+  .pick-words small {
+    font-size: 12px;
+  }
+  .scene-pick {
+    gap: 20px;
+  }
+  @media (max-width: 1120px) {
+    .scene-pick {
+      gap: 12px;
+    }
+    .pick-img {
+      height: 44px;
+      width: 44px;
+    }
+    .pick-words small {
+      font-size: 10px;
+    }
+    .folio-copy .folio-kicker {
+      font-size: 10px;
+    }
+  }
+  @media (max-width: 860px) {
+    .folio-copy h1 {
+      font-size: clamp(48px, 8.8vw, 74px);
+    }
+    .folio-light {
+      background:
+        linear-gradient(115deg, #06221fd9, transparent),
+        linear-gradient(#081b1c99, transparent 70%, #061a19cc);
+    }
+    .pick-words strong {
+      font-size: 23px;
+    }
+  }
+  @media (max-width: 510px) {
+    .folio-copy h1 {
+      font-size: clamp(48px, min(14.2vw, 7svh), 70px);
+    }
+    .folio-desc {
+      margin-top: 16px;
+    }
+    .folio-copy .folio-kicker {
+      font-size: 9px;
+    }
+    .pick-words strong {
+      font-size: clamp(18px, 5vw, 24px);
+    }
+  }
+</style>

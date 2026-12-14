@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<Layout title="Page not found">
+  <section class="wrap section">
+    <p class="eyebrow">404 · Page not found</p>
+    <h1>
+      A turn off <em>the map.</em>
+    </h1>
+    <p class="lede">
+      We couldn’t find that page. The atlas has a guide to every state and union territory.
+    </p>
+    <a class="button dark" href="/explore">
+      Return to the atlas <Icon name="arrow" size={16} />
+    </a>
+  </section>
+</Layout>
+<style>
+  h1 {
+    margin: 22px 0;
+  }
+  .button {
+    margin-top: 25px;
+  }
+</style>

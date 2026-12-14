@@ -1,0 +1,576 @@
+---
+import { photograph } from '../data/photography';
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import Crumbs from '../components/Crumbs.astro';
+import { destinations } from '../data/destinations';
+import { interests } from '../data/interests';
+import { journeys } from '../data/journeys';
+---
+
+<Layout title="Plan my journey">
+  <Crumbs current="Plan my journey" />
+  <div class="wrap planner">
+    <aside>
+      <p class="eyebrow">Personalised travel</p>
+      <h1>
+        Plan my
+        <br />
+        <em>journey.</em>
+      </h1>
+      <p class="lede">
+        Start with a place, a season, or simply a feeling. Put your ideas together in a travel brief
+        you can keep.
+      </p>
+      <figure class="plan-print">
+        <img {...photograph('hero-kerala', '(max-width:760px) 90vw, 38vw')} />
+        <figcaption>
+          <Icon name="compass" size={26} />
+          <span>India</span>
+          <small>Bliss Tours</small>
+        </figcaption>
+      </figure>
+    </aside>
+    <div class="form-panel">
+      <div class="form-intro">
+        <p class="eyebrow">Your travel brief</p>
+        <h2>A few details.</h2>
+        <p>
+          This private pitch demo lets you preview and copy your brief. Your details stay in this
+          browser tab and no enquiry is sent.
+        </p>
+      </div>
+      <form id="planner" method="dialog" novalidate>
+        <div class="journey-picked" hidden></div>
+        <fieldset>
+          <legend>About the trip</legend>
+          <div class="fields">
+            <label class="full">
+              Preferred destination
+              <select name="destination">
+                <option value="">Open to suggestions</option>
+                {destinations.map((d) => (
+                  <option
+                    value={d.slug}
+                    data-image={photograph(d.slug).srcset}
+                    data-alt={photograph(d.slug).alt}
+                  >
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class="full">
+              Other destinations <span>(optional)</span>
+              <input name="others" maxlength="240" placeholder="Anywhere else on your list?" />
+            </label>
+            <label>
+              Travel timing
+              <select name="timing">
+                <option>Flexible dates</option>
+                <option>Preferred start date</option>
+                <option>Season in mind</option>
+              </select>
+            </label>
+            <label data-field="date" hidden>
+              Start date
+              <input type="date" name="date" aria-describedby="err-date" />
+              <small class="error" id="err-date"></small>
+            </label>
+            <label data-field="season" hidden>
+              Preferred season
+              <select name="season">
+                <option>Winter</option>
+                <option>Spring</option>
+                <option>Summer</option>
+                <option>Monsoon</option>
+                <option>Autumn</option>
+              </select>
+            </label>
+            <label>
+              Travellers
+              <input
+                type="number"
+                name="party"
+                required
+                min="1"
+                max="999"
+                step="1"
+                value="2"
+                aria-describedby="err-party"
+              />
+              <small class="error" id="err-party"></small>
+            </label>
+            <label class="full">
+              Approximate budget per person
+              <select name="budget">
+                <option>Still deciding</option>
+                <option>Under ₹25,000</option>
+                <option>₹25,000 – ₹50,000</option>
+                <option>₹50,000 – ₹1,00,000</option>
+                <option>Above ₹1,00,000</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>What draws you?</legend>
+          <div class="interest-picks">
+            {interests.map((i) => (
+              <label>
+                <input type="checkbox" name="interest" value={i.name} />
+                <span>{i.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Your details</legend>
+          <div class="fields">
+            <label class="full">
+              Name <span>(required)</span>
+              <input
+                name="name"
+                required
+                autocomplete="name"
+                maxlength="90"
+                aria-describedby="err-name"
+              />
+              <small class="error" id="err-name"></small>
+            </label>
+            <label class="full">
+              Email or phone <span>(required)</span>
+              <input name="contact" required maxlength="160" aria-describedby="err-contact" />
+              <small class="error" id="err-contact"></small>
+            </label>
+          </div>
+        </fieldset>
+        <noscript>Enable JavaScript to preview a brief privately in this tab.</noscript>
+        <button class="button dark" id="preview-btn" type="submit">
+          Preview my brief <Icon name="arrow" size={17} />
+        </button>
+        <p class="sr-only" role="alert" id="form-errors"></p>
+      </form>
+      <section id="preview" hidden aria-labelledby="preview-title">
+        <h3 id="preview-title" tabindex="-1">
+          Your journey brief.
+        </h3>
+        <p>You can edit the details or copy them for later. No enquiry has been sent.</p>
+        <label for="brief-output" class="sr-only">
+          Your trip brief
+        </label>
+        <textarea readonly id="brief-output" rows="12"></textarea>
+        <div class="preview-actions">
+          <button type="button" class="button dark" id="copy-brief">
+            Copy brief <Icon name="arrow" size={15} />
+          </button>
+          <button type="button" class="chip" id="edit-brief">
+            Edit details
+          </button>
+        </div>
+        <p role="status" id="copy-status"></p>
+      </section>
+    </div>
+  </div>
+  <script
+    type="application/json"
+    id="sample-titles"
+    set:html={JSON.stringify(
+      Object.fromEntries(
+        journeys.map((j) => [j.slug, { title: j.title, days: j.days.map((d) => d.title) }]),
+      ),
+    )}
+  ></script>
+</Layout>
+<style>
+  .planner {
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: clamp(35px, 7vw, 110px);
+    align-items: start;
+    padding-block: 48px var(--space);
+  }
+  .planner aside h1 {
+    margin: 16px 0 22px;
+  }
+  .planner aside {
+    position: sticky;
+    top: 4vh;
+  }
+  .planner aside h1 {
+    font-size: clamp(70px, min(7.8vw, 12vh), 125px);
+    line-height: 0.93;
+  }
+  .planner aside em {
+    color: var(--rust);
+  }
+  .plan-print {
+    position: relative;
+    margin: 32px auto 0;
+    background: var(--ivory);
+    box-shadow: 0 9px 25px #391a0226;
+    padding: 13px 13px 0;
+    transform: rotate(-2deg);
+    width: 95%;
+  }
+  .plan-print:before {
+    content: '';
+    position: absolute;
+    width: 29%;
+    height: 29px;
+    top: -9px;
+    left: 34%;
+    rotate: 5deg;
+    background: #ddc586ab;
+  }
+  .plan-print img {
+    width: 100%;
+    height: clamp(167px, min(24vw, 35svh), 490px);
+    object-fit: cover;
+  }
+  figcaption {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font: italic 29px/1.05 var(--serif);
+    padding: 13px 0;
+    color: var(--forest);
+  }
+  figcaption small {
+    margin-left: auto;
+    font: 600 9px var(--sans);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .form-panel {
+    background: #fdfbf3;
+    border: 1px solid var(--line);
+    padding: clamp(20px, 3.2vw, 54px);
+  }
+  .form-intro h2 {
+    font-size: 50px;
+    margin-top: 10px;
+  }
+  .form-intro > p:last-child,
+  #preview > p {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 12px 0 25px;
+  }
+  .form-panel fieldset {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    margin: 0 0 25px;
+  }
+  .form-panel legend {
+    display: block;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding: 18px 0 15px;
+    font: 28px/1 var(--serif);
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .fields .full {
+    grid-column: 1/-1;
+  }
+  .fields label {
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 0;
+  }
+  .fields label span {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .fields :is(input, select),
+  #brief-output {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    color: var(--ink);
+    border: 1px solid #9fa999;
+    background: #fffdf7;
+    border-radius: 3px;
+    padding: 11px 12px;
+    font: 400 15px/1.4 var(--sans);
+    margin-top: 5px;
+  }
+  .fields .error {
+    display: block;
+    color: #913d21;
+    font-weight: 500;
+  }
+  .fields [aria-invalid='true'] {
+    border-color: #983c26;
+  }
+  .interest-picks,
+  .preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .interest-picks label {
+    position: relative;
+    cursor: pointer;
+  }
+  .interest-picks input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    margin: 0;
+  }
+  .interest-picks span {
+    display: block;
+    padding: 8px 15px;
+    border: 1px solid #b5bbaa;
+    border-radius: 28px;
+    font-size: 13px;
+  }
+  .interest-picks input:checked + span {
+    color: white;
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+  .interest-picks input:focus-visible + span {
+    outline: 3px solid #aa6c22;
+    outline-offset: 3px;
+  }
+  .journey-picked {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--rust);
+  }
+  #brief-output {
+    resize: vertical;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+  .preview-actions {
+    align-items: center;
+  }
+  #copy-status {
+    font-size: 13px;
+    color: var(--forest);
+    margin-top: 13px;
+  }
+  @media (max-width: 760px) {
+    .planner {
+      grid-template-columns: 1fr;
+    }
+    .planner aside {
+      position: static;
+    }
+    .plan-print img {
+      height: 155px;
+    }
+    .plan-print {
+      width: 96%;
+    }
+    figcaption {
+      font-size: 24px;
+    }
+    .planner aside h1 br {
+      display: none;
+    }
+    .planner aside h1 em {
+      margin-left: 0.16em;
+    }
+    .planner {
+      padding-top: 30px;
+    }
+    .planner aside h1 {
+      font-size: 64px;
+    }
+  }
+  @media (max-width: 400px) {
+    .fields {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .journey-picked {
+    padding: 20px 24px;
+    background: #efe5c9;
+    color: #543322;
+    border-left: 3px solid var(--rust);
+    font-weight: 600;
+    font-size: 15px;
+    margin: 4px 0 28px;
+  }
+  .journey-picked :global(ul) {
+    padding: 0 0 0 17px;
+    margin: 8px 0 0;
+    color: #344033;
+    font-weight: 400;
+  }
+  .form-panel {
+    border-top: 5px solid var(--forest);
+    box-shadow: 0 14px 50px -35px #32250955;
+  }
+  .form-intro h2 {
+    font: 400 clamp(38px, 3.3vw, 60px)/1.14 var(--display);
+    letter-spacing: -0.055em;
+  }
+  .planner aside h1 {
+    line-height: 1.04;
+  }
+  @media (max-width: 980px) {
+    .planner aside h1 {
+      font-size: clamp(50px, 6.3vw, 70px);
+    }
+  }
+</style>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#planner')!;
+  const f = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+  const params = new URLSearchParams(location.search),
+    destination = f('destination') as HTMLSelectElement;
+  if ([...destination.options].some((o) => o.value === params.get('destination')))
+    destination.value = params.get('destination') || '';
+  const printImage = document.querySelector<HTMLImageElement>('.plan-print img')!;
+  const initial = printImage.srcset,
+    caption = printImage.alt;
+  function showPrint() {
+    const option = destination.selectedOptions[0];
+    printImage.srcset = option.dataset.image || initial;
+    printImage.alt = option.dataset.alt || caption;
+    document.querySelector('.plan-print span')!.textContent = option.value
+      ? option.textContent
+      : 'India';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      printImage.parentElement!.animate(
+        [{ transform: 'rotate(-5deg) translateY(9px)' }, { transform: 'rotate(-2deg)' }],
+        { duration: 440, easing: 'cubic-bezier(.22,.8,.3,1)' },
+      );
+  }
+  showPrint();
+  destination.addEventListener('change', showPrint);
+  const journeyTitles = JSON.parse(
+    document.querySelector('#sample-titles')!.textContent!,
+  ) as Record<string, { title: string; days: string[] }>;
+  const selectedJourney = Object.hasOwn(journeyTitles, params.get('journey') || '')
+    ? journeyTitles[params.get('journey')!]
+    : null;
+  const journey = selectedJourney?.title;
+  const requested = (params.get('days') || '').split(',');
+  const chosen = selectedJourney?.days.filter((_, i) => requested.includes(String(i + 1))) || [];
+  if (journey) {
+    const el = document.querySelector<HTMLElement>('.journey-picked')!;
+    el.textContent = 'Starting itinerary · ' + journey;
+    if (chosen.length) {
+      const list = document.createElement('ul');
+      for (const day of chosen) {
+        const item = document.createElement('li');
+        item.textContent = day;
+        list.append(item);
+      }
+      el.append(list);
+    }
+    el.hidden = false;
+  }
+  function timing() {
+    document.querySelector<HTMLElement>('[data-field=date]')!.hidden =
+      f('timing').value !== 'Preferred start date';
+    document.querySelector<HTMLElement>('[data-field=season]')!.hidden =
+      f('timing').value !== 'Season in mind';
+  }
+  timing();
+  f('timing').addEventListener('change', timing);
+  const today = new Date();
+  (f('date') as HTMLInputElement).min = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+  const preview = document.querySelector<HTMLElement>('#preview')!,
+    output = document.querySelector<HTMLTextAreaElement>('#brief-output')!,
+    summary = document.querySelector('#form-errors')!;
+  function showPreview() {
+    const data = new FormData(form);
+    const value = (name: string) => String(data.get(name) || '').trim();
+    const errors: Record<string, string> = {};
+    if (!value('name')) errors.name = 'Enter the name you would like on the brief.';
+    const contact = value('contact');
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) &&
+      !(/^\+?[\d ()-]+$/.test(contact) && /^\d{7,15}$/.test(contact.replace(/\D/g, '')))
+    )
+      errors.contact = 'Enter an email address or a phone number with 7–15 digits.';
+    if (
+      !Number.isInteger(Number(value('party'))) ||
+      Number(value('party')) < 1 ||
+      Number(value('party')) > 999
+    )
+      errors.party = 'Choose a whole number from 1 to 999.';
+    if (
+      value('timing') === 'Preferred start date' &&
+      (!value('date') || !(f('date') as HTMLInputElement).validity.valid)
+    )
+      errors.date = 'Choose today or a future start date.';
+    for (const name of ['name', 'contact', 'party', 'date']) {
+      f(name).setAttribute('aria-invalid', String(!!errors[name]));
+      document.querySelector('#err-' + name)!.textContent = errors[name] || '';
+    }
+    const first = [...form.querySelectorAll<HTMLElement>('[aria-invalid=true]')][0];
+    if (first) {
+      summary.textContent = 'Please check the highlighted details.';
+      first.focus();
+      return;
+    }
+    summary.textContent = '';
+    const dates =
+      value('timing') === 'Preferred start date'
+        ? value('date')
+        : value('timing') === 'Season in mind'
+          ? value('season')
+          : value('timing');
+    output.value = [
+      'Bliss Tours · Personal journey brief',
+      '',
+      'Traveller: ' + value('name'),
+      'Contact: ' + contact,
+      'Destinations: ' +
+        [destination.selectedOptions[0].textContent, value('others')].filter(Boolean).join(', '),
+      ...(journey ? ['Sample itinerary: ' + journey] : []),
+      ...(chosen.length ? ['Days to include: ' + chosen.join(', ')] : []),
+      'Timing: ' + dates,
+      'Party size: ' + value('party'),
+      'Budget per person: ' + value('budget'),
+      'Interests: ' + (data.getAll('interest').join(', ') || 'Open to ideas'),
+      '',
+      'Private concept preview. No enquiry has been sent.',
+    ].join('\n');
+    form.hidden = true;
+    preview.hidden = false;
+    document.querySelector<HTMLElement>('#preview-title')!.focus();
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    showPreview();
+  });
+  document.querySelector('#edit-brief')!.addEventListener('click', () => {
+    preview.hidden = true;
+    form.hidden = false;
+    document.querySelector('#copy-status')!.textContent = '';
+    destination.focus();
+  });
+  document.querySelector('#copy-brief')!.addEventListener('click', async () => {
+    const status = document.querySelector('#copy-status')!;
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = 'Brief copied to clipboard.';
+    } catch {
+      output.focus();
+      output.select();
+      status.textContent = 'Your brief is selected. Use your device’s Copy command.';
+    }
+  });
+</script>

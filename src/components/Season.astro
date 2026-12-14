@@ -1,0 +1,201 @@
+---
+import Icon from './Icon.astro';
+const seasons = [
+  [
+    'Winter',
+    'Dec – Feb',
+    'Rajasthan',
+    'rajasthan',
+    'Cooler days give Jaipur’s courtyards and the western desert a different rhythm. Pack a layer for cold nights.',
+    'Rajasthan Tourism',
+    'https://rtdc.tourism.rajasthan.gov.in/Pages/Besttimetovisit.aspx',
+  ],
+  [
+    'Spring',
+    'Mar – May',
+    'Himachal Pradesh',
+    'himachal-pradesh',
+    'As the foothills warm, make time for orchard country and forest walks. Conditions change quickly with elevation.',
+    'Himachal Tourism',
+    'https://himachaltourism.gov.in/types/seasonal/',
+  ],
+  [
+    'Monsoon',
+    'Jun – Sep',
+    'Meghalaya',
+    'meghalaya',
+    'Rain feeds the waterfalls around Sohra. Build flexibility into road days and check trail access with local guides.',
+    'Meghalaya Tourism',
+    'https://www.meghalayatourism.in/experiences/adventure-%26-outdoor/living-root-bridges/sohra/',
+  ],
+  [
+    'Autumn',
+    'Oct – Nov',
+    'Kerala',
+    'kerala',
+    'Plan a slower passage through Alappuzha as the seasons turn. Rain can still shape an outing, so keep boat days flexible.',
+    'Kerala Tourism',
+    'https://www.keralatourism.org/destination/alappuzha-kochi-backwater-cruise/300/',
+  ],
+];
+---
+
+<section class="season section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">The travel calendar</p>
+        <h2>
+          India through <em>the seasons.</em>
+        </h2>
+      </div>
+    </div>
+    <div class="season-grid">
+      <div class="season-buttons">
+        {seasons.map(([name, months], i) => (
+          <button data-season={i} aria-pressed={i === 0}>
+            <span>{name}</span>
+            <small>{months}</small>
+            <Icon name="arrow" size={16} />
+          </button>
+        ))}
+      </div>
+      <div class="season-results" aria-live="polite">
+        {seasons.map(([name, , place, slug, copy, source, url], i) => (
+          <article hidden={i !== 0} data-season-result={i}>
+            <img width="300" height="300" loading="lazy" src={'/images/' + slug + '.webp'} alt="" />
+            <div>
+              <p class="eyebrow">{name} field notes</p>
+              <h3>{place}</h3>
+              <p>{copy}</p>
+              <a class="text-link" href={'/destinations/' + slug}>
+                Explore {place}
+                <Icon name="diagonal" size={15} />
+              </a>
+              <small>
+                Seasonal guidance · <a href={url}>{source}</a> · Dec 2026
+              </small>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  const seasons = document.querySelectorAll<HTMLButtonElement>('[data-season]');
+  seasons.forEach((b) =>
+    b.addEventListener('click', () => {
+      for (const s of seasons) s.setAttribute('aria-pressed', String(s === b));
+      document
+        .querySelectorAll<HTMLElement>('[data-season-result]')
+        .forEach((el) => (el.hidden = el.dataset.seasonResult !== b.dataset.season));
+    }),
+  );
+</script>
+<style>
+  .season {
+    background: #eceade;
+  }
+  .season-grid {
+    display: grid;
+    grid-template-columns: 0.64fr 1.36fr;
+    gap: 5vw;
+  }
+  .season-buttons button {
+    width: 100%;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 4px;
+    border: 0;
+    border-bottom: 1px solid #bbbfb0;
+    background: transparent;
+    text-align: left;
+  }
+  .season-buttons button:first-child {
+    border-top: 1px solid #bbbfb0;
+  }
+  .season-buttons span {
+    font: 30px/1 var(--serif);
+    flex: 1;
+  }
+  .season-buttons small {
+    font-size: 11px;
+  }
+  .season-buttons button[aria-pressed='true'] {
+    color: var(--rust);
+  }
+  .season-buttons button[aria-pressed='false'] svg {
+    opacity: 0;
+  }
+  .season-results article {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: center;
+    gap: 28px;
+  }
+  .season-results img {
+    width: 100%;
+    height: 100%;
+    max-height: 310px;
+    object-fit: cover;
+  }
+  .season-results h3 {
+    margin: 12px 0;
+    font-size: 44px;
+  }
+  .season-results p:not(.eyebrow) {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .season-results .text-link {
+    margin: 12px 0;
+  }
+  .season-results small {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .season-results small a {
+    text-decoration: underline;
+  }
+  @media (max-width: 800px) {
+    .season-grid {
+      grid-template-columns: 1fr;
+    }
+    .season-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .season-buttons button {
+      width: auto;
+      border: 1px solid var(--line) !important;
+      padding: 8px 14px;
+    }
+    .season-buttons button[aria-pressed='true'] {
+      background: #fff9;
+    }
+    .season-buttons span {
+      font: 500 14px var(--sans);
+    }
+    .season-buttons small,
+    .season-buttons svg {
+      display: none;
+    }
+  }
+  @media (max-width: 530px) {
+    .season-results article {
+      grid-template-columns: 1fr;
+    }
+    .season-results img {
+      height: 175px;
+    }
+    .season-results article {
+      gap: 17px;
+    }
+  }
+</style>

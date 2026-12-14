@@ -1,0 +1,209 @@
+---
+import Icon from './Icon.astro';
+import { journeys } from '../data/journeys';
+import { photograph } from '../data/photography';
+---
+
+<div class="shelf" role="group" aria-label="Six sample journeys">
+  {journeys.map((j, i) => (
+    <div class:list={['volume', { open: !i }]}>
+      <img loading="lazy" {...photograph(j.photo, '(max-width:740px) 100vw, 60vw')} />
+      <button aria-expanded={!i} aria-controls={'vol-' + i}>
+        <span>0{i + 1}</span>
+        <b>{j.state}</b>
+        <Icon name="arrow" size={19} />
+      </button>
+      <div class="copy" id={'vol-' + i} inert={i > 0}>
+        <p class="eyebrow">
+          {j.days.length} days &nbsp; · &nbsp; {j.theme}
+        </p>
+        <h3>{j.title}</h3>
+        <p>{j.route}</p>
+        <a class="text-link" href={'/journeys/' + j.slug}>
+          Read itinerary <Icon name="diagonal" size={16} />
+        </a>
+      </div>
+    </div>
+  ))}
+</div>
+<script>
+  const volumes = [...document.querySelectorAll('.shelf .volume')];
+  volumes.forEach((volume, i) => {
+    const btn = volume.querySelector('button')!;
+    btn.addEventListener('click', () => {
+      volumes.forEach((panel, index) => {
+        panel.classList.toggle('open', i === index);
+        panel.querySelector('button')!.setAttribute('aria-expanded', String(i === index));
+        panel.querySelector<HTMLElement>('.copy')!.inert = i !== index;
+      });
+    });
+    btn.addEventListener('keydown', (e) => {
+      const dir = ['ArrowRight', 'ArrowDown'].includes(e.key)
+        ? 1
+        : ['ArrowLeft', 'ArrowUp'].includes(e.key)
+          ? -1
+          : 0;
+      if (!dir) return;
+      e.preventDefault();
+      const next = volumes[(i + dir + volumes.length) % volumes.length].querySelector('button')!;
+      next.focus({ preventScroll: true });
+      next.click();
+    });
+  });
+</script>
+<style>
+  .shelf {
+    display: flex;
+    height: clamp(490px, 43vw, 765px);
+    color: var(--ivory);
+    background: #19392f;
+    overflow: hidden;
+  }
+  .volume {
+    position: relative;
+    isolation: isolate;
+    flex: 1 1 0;
+    overflow: hidden;
+    transition: flex-grow 0.63s cubic-bezier(0.22, 0.72, 0.19, 1);
+    border-left: 1px solid #fff6da8a;
+  }
+  .volume:first-child {
+    border: 0;
+  }
+  .volume.open {
+    flex-grow: 7;
+  }
+  .volume:before,
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  .volume:before {
+    content: '';
+    background: linear-gradient(#091b1799, transparent 45%, #031815e3), #061a1566;
+    z-index: -1;
+    transition: background-color 0.42s;
+  }
+  .volume:hover:before,
+  .open:before {
+    background-color: transparent;
+  }
+  button {
+    border: 0;
+    background: transparent;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 35px 0;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: column;
+    font: italic clamp(23px, 2.2vw, 38px) var(--serif);
+  }
+  button:focus-visible {
+    outline-offset: -5px;
+    outline-color: var(--gold);
+  }
+  button b {
+    font: 400 clamp(25px, 2.6vw, 48px) var(--serif);
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+  button :global(svg) {
+    transition: transform 0.25s;
+  }
+  button:hover :global(svg) {
+    transform: translateX(5px);
+  }
+  .open button {
+    inset: 0 auto auto 0;
+    width: auto;
+    padding: 35px 5vw;
+    flex-direction: row;
+    gap: 18px;
+    cursor: default;
+  }
+  .open button b {
+    writing-mode: horizontal-tb;
+    rotate: none;
+  }
+  .open button :global(svg) {
+    display: none;
+  }
+  .copy {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 58vw;
+    padding: 4vw 5vw;
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 0.13s,
+      transform 0.25s;
+    pointer-events: none;
+  }
+  .open .copy {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.35s 0.24s,
+      transform 0.55s var(--ease) 0.2s;
+    pointer-events: auto;
+  }
+  .eyebrow {
+    color: #ffdb9c;
+  }
+  h3 {
+    font-size: clamp(48px, 5.4vw, 98px);
+    line-height: 1;
+    margin: 16px 0;
+  }
+  .copy a {
+    margin-top: 18px;
+  }
+  @media (max-width: 740px) {
+    .shelf {
+      flex-direction: column;
+      height: 735px;
+    }
+    .volume {
+      border: 0;
+      border-top: 1px solid #fff6da80;
+    }
+    .volume.open {
+      flex-grow: 6;
+    }
+    button,
+    .open button {
+      padding: 12px var(--gutter);
+      flex-direction: row;
+      justify-content: start;
+      gap: 14px;
+    }
+    button b {
+      writing-mode: horizontal-tb;
+      rotate: none;
+    }
+    button :global(svg) {
+      margin-left: auto;
+      rotate: 90deg;
+    }
+    .copy {
+      width: 100vw;
+      padding: var(--gutter);
+    }
+    h3 {
+      font-size: 43px;
+    }
+    .copy p:not(.eyebrow) {
+      font-size: 14px;
+    }
+  }
+</style>

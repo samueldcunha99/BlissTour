@@ -1,0 +1,77 @@
+---
+import { photograph } from '../../data/photography';
+import Layout from '../../layouts/Layout.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import Icon from '../../components/Icon.astro';
+import { journeys } from '../../data/journeys';
+export function getStaticPaths() {
+  return journeys.map((j) => ({ params: { slug: j.slug }, props: { j } }));
+}
+const { j } = Astro.props;
+import Daybook from '../../components/Daybook.astro';
+import RoutePass from '../../components/RoutePass.astro';
+import { destinations } from '../../data/destinations';
+const destination = destinations.find((d) => d.slug === j.destination)!;
+import JourneyOpening from '../../components/JourneyOpening.astro';
+---
+
+<Layout home title={j.title} description={j.teaser} image={photograph(j.photo).src}>
+  <JourneyOpening journey={j} />
+  <Crumbs parent="Journeys" href="/journeys" current={j.title} />
+  <div class="wrap">
+    <Daybook journey={j} />
+  </div>
+  <section class="route-notes section">
+    <div class="wrap details">
+      <div>
+        <p class="eyebrow">Before you go</p>
+        <h2>
+          Planning <em>details.</em>
+        </h2>
+        <a class="text-link" href={'/destinations/' + j.destination}>
+          Explore {j.state}
+          <Icon name="diagonal" size={16} />
+        </a>
+      </div>
+      <div>
+        <p>{j.logistics}</p>
+        <p>
+          <strong>Illustrative inclusions</strong> could cover local transport, accommodation and
+          guiding on the days described. Meals, admissions, travel to the starting point and
+          personal expenses are outside this outline.
+        </p>
+        <p>
+          Every service and inclusion needs operator confirmation. This sample has no quoted price
+          or live availability.
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section ticket">
+    <RoutePass destination={destination} planner />
+  </section>
+</Layout>
+<style>
+  .route-notes {
+    background: #e9e6d6;
+  }
+  .details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6vw;
+  }
+  .details p + p {
+    margin-top: 16px;
+  }
+  .details a {
+    margin-top: 22px;
+  }
+  .ticket {
+    max-width: 1140px;
+  }
+  @media (max-width: 850px) {
+    .details {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
