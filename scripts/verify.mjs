@@ -270,7 +270,7 @@ try {
   await page.locator('#edit-brief').click();
   assert.equal(await page.locator('[name=name]').inputValue(), 'Pitch guest');
   assert.equal(sent.length, 0);
-  const widths = [360, 390, 768, 1024, 1440, 1920];
+  const widths = [320, 360, 370, 390, 511, 768, 801, 1024, 1440, 1920];
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     for (const route of [
@@ -290,6 +290,23 @@ try {
         () => document.documentElement.scrollWidth > innerWidth + 1,
       );
       assert(!overflow, 'Width overflow ' + width + ' ' + route);
+      if (route === '/') {
+        const clipped = await page.evaluate(() =>
+          [
+            ...document.querySelectorAll(
+              '.menu-toggle,.head-plan,.view-mode,.plate-caption,.scene-direction,.folio-plan',
+            ),
+          ]
+            .filter((el) => {
+              const rect = el.getBoundingClientRect();
+              return (
+                rect.width && (rect.left < 0 || rect.right > document.documentElement.clientWidth)
+              );
+            })
+            .map((el) => el.className),
+        );
+        assert.deepEqual(clipped, [], 'Clipped homepage controls at ' + width);
+      }
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });

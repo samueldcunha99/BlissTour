@@ -334,6 +334,8 @@ em {
   display: block;
 }
 #mobile-nav {
+  max-height: calc(100dvh - 73px);
+  overflow-y: auto;
   background: var(--paper);
   color: var(--ink);
   position: absolute;
@@ -592,6 +594,7 @@ footer {
 @media (max-width: 600px) {
   .head-inner {
     height: 66px;
+    gap: 6px;
   }
   .head-plan {
     font-size: 12px;
@@ -599,7 +602,8 @@ footer {
     padding: 10px 12px;
   }
   .menu-toggle {
-    width: 36px;
+    width: 44px;
+    margin-right: -8px;
   }
   .wordmark {
     gap: 5px;
@@ -785,6 +789,21 @@ footer {
 @media (max-width: 600px) {
   .site-head .head-plan {
     padding-inline: 13px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 375px) {
+  :root {
+    --gutter: 5vw;
+  }
+  .site-head .head-plan {
+    padding-inline: 10px;
+  }
+  .head-actions {
+    gap: 3px;
+  }
+  .head-plan svg {
+    display: none;
   }
 }
 .collection-hero h1,

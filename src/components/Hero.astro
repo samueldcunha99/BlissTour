@@ -534,7 +534,7 @@ const slides = [
   }
   @media (max-width: 860px) {
     .folio-main {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       min-height: 0;
       padding-top: 99px;
       padding-bottom: 14px;
@@ -554,7 +554,7 @@ const slides = [
       display: none;
     }
     .folio-copy h1 em {
-      margin-left: 0.12em;
+      margin-left: 0.24em;
     }
     .folio-desc {
       font-size: 14px;
@@ -705,17 +705,30 @@ const slides = [
     filter: drop-shadow(0 1px 8px #0a1110bf);
   }
   @media (max-width: 860px) {
+    .folio-art {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'book book' 'caption mode';
+      gap: 6px 10px;
+    }
+    .folio-art .book-holder {
+      grid-area: book;
+      justify-self: center;
+      min-width: 0;
+    }
     .view-mode {
-      top: auto;
-      bottom: -7px;
-      right: 0;
+      grid-area: mode;
+      position: relative;
+      inset: auto;
+      min-height: 40px;
       font-size: 10px;
       gap: 5px;
       padding: 7px 11px;
     }
     .plate-caption {
-      align-self: flex-start;
-      min-height: 22px;
+      grid-area: caption;
+      justify-self: start;
+      min-height: 40px;
     }
     .folio-main {
       min-height: calc(100svh - 75px);
@@ -761,7 +774,7 @@ const slides = [
     }
     .folio-hero .plate-caption {
       font-size: 10px;
-      margin: 5px 0 0;
+      margin: 0;
       gap: 5px;
     }
     .caption-rule {
@@ -775,9 +788,6 @@ const slides = [
     }
     .folio-main {
       padding-bottom: 30px;
-    }
-    .view-mode {
-      bottom: -4px;
     }
     .scene-direction button {
       height: 36px;
@@ -859,9 +869,10 @@ const slides = [
   }
   @media (max-width: 370px) {
     .folio-actions {
-      gap: 13px;
+      gap: 10px;
     }
     .folio-actions .button {
+      gap: 6px;
       padding: 11px;
       font-size: 12px;
     }
@@ -978,6 +989,31 @@ const slides = [
     }
     .pick-words strong {
       font-size: 23px;
+    }
+  }
+  @media (max-width: 570px) {
+    .pick-img {
+      display: none;
+    }
+    .scene-pick {
+      justify-content: center;
+    }
+    .scene-inner {
+      gap: 8px;
+    }
+    .scene-picks {
+      gap: 5px;
+    }
+  }
+  @media (max-width: 350px) {
+    .folio-plan :global(svg) {
+      display: none;
+    }
+    .folio-art .view-mode {
+      padding-inline: 8px;
+    }
+    .folio-actions .button :global(svg:last-child) {
+      display: none;
     }
   }
   @media (max-width: 510px) {
